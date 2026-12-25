@@ -92,6 +92,20 @@ class TestCalculators(unittest.TestCase):
         self.assertIn("SKIP", md)
         self.assertIn("Hyped Gadget", html_out)
 
+    def test_subscription_triggers_cooling_off_on_annual_commitment(self) -> None:
+        item = PurchaseInput(
+            name="Roach Motel SaaS",
+            domain="subscription",
+            listed_price=30.0,
+            is_subscription=True,
+            billing_cycle_months=1,
+            cancellation_difficulty=5,
+            need_score=4,
+        )
+        audit = audit_purchase(item, self.profile)
+        self.assertGreaterEqual(audit.cooling_off_hours, 24)
+        self.assertEqual(audit.verdict, "WAIT")
+
 
 if __name__ == "__main__":
     unittest.main()

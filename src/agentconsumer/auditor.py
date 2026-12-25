@@ -94,9 +94,10 @@ def audit_purchase(item: PurchaseInput, profile: UserProfile) -> RationalityAudi
 
     # Cooling-off period
     cooling_off_hours = 0
-    if tco.true_tco >= profile.cooling_off_threshold:
-        cooling_off_hours = 72 if tco.true_tco >= profile.cooling_off_threshold * 3 else 24
-    if item.urgency_level_claimed.lower() == "high" and cooling_off_hours < 24:
+    effective_commitment = sub.year_1_cost if sub else tco.true_tco
+    if effective_commitment >= profile.cooling_off_threshold:
+        cooling_off_hours = 72 if effective_commitment >= profile.cooling_off_threshold * 3 else 24
+    if (item.urgency_level_claimed.lower() == "high" or risk in ("HIGH", "CRITICAL")) and cooling_off_hours < 24:
         cooling_off_hours = 24
 
     # Verdict
@@ -132,6 +133,8 @@ def audit_purchase(item: PurchaseInput, profile: UserProfile) -> RationalityAudi
     if cooling_off_hours > 0:
         actions.append(f"Enforce a {cooling_off_hours}-hour cooling-off rule before completing checkout.")
     for f in findings:
+        if f.pattern_id == "prechecked_addon" and tco.prechecked_addons_removed > 0:
+            continue
         defn = DARK_PATTERN_REGISTRY.get(f.pattern_id)
         if defn and defn.countermeasure not in actions:
             actions.append(defn.countermeasure)
