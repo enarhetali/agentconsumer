@@ -10,4 +10,5 @@ venv/
 Thumbs.db
 *.html
 !tests/*.html
+!docs/*.html
 profile.json

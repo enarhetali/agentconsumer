@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AgentConsumer — Audit Belanja Rasional &amp; Dark Pattern</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --buy-fg: #15803d; --buy-bg: #dcfce7;
+      --wait-fg: #b45309; --wait-bg: #fef3c7;
+      --skip-fg: #b91c1c; --skip-bg: #fee2e2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 920px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem;
+      margin-bottom: 1rem;
+    }
+    .brand h1 { margin: 0; font-size: 1.35rem; }
+    .brand p { margin: .15rem 0 0; font-size: .88rem; color: var(--muted); }
+    .lang-btn {
+      border: 1px solid var(--border); background: var(--card); padding: .45rem .8rem;
+      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: .85rem;
+    }
+    .presets { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+    .preset-btn {
+      border: 1px solid var(--border); background: var(--card); padding: .4rem .75rem;
+      border-radius: 999px; font-size: .8rem; cursor: pointer; color: #374151;
+    }
+    .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .layout { display: grid; grid-template-columns: 1.05fr .95fr; gap: 1rem; align-items: start; }
+    @media (max-width: 780px) { .layout { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 1.15rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06); border: 1px solid var(--border);
+      margin-bottom: 1rem;
+    }
+    .card h2 { margin: 0 0 .8rem; font-size: 1rem; }
+    .field { margin-bottom: .75rem; }
+    .field label { display: block; font-size: .82rem; font-weight: 600; margin-bottom: .25rem; color: #374151; }
+    .field input[type="text"], .field input[type="number"] {
+      width: 100%; padding: .55rem .65rem; border: 1px solid var(--border); border-radius: 8px;
+      font-size: .92rem;
+    }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
+    .check-row { display: flex; align-items: flex-start; gap: .5rem; margin-bottom: .45rem; font-size: .86rem; }
+    .check-row input { margin-top: .22rem; }
+    .toggle-box { background: #f9fafb; border: 1px solid var(--border); border-radius: 8px; padding: .75rem; margin-bottom: .75rem; }
+    .verdict-card { text-align: center; padding: 1.25rem; }
+    .verdict-pill {
+      display: inline-block; padding: .45rem 1.2rem; border-radius: 999px;
+      font-weight: 800; font-size: 1.1rem; letter-spacing: .03em;
+    }
+    .score-line { margin-top: .5rem; font-size: .9rem; color: var(--muted); }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; margin-bottom: 1rem; }
+    .metric { background: #f9fafb; border: 1px solid var(--border); border-radius: 10px; padding: .75rem; }
+    .metric .lbl { font-size: .75rem; color: var(--muted); }
+    .metric .val { font-size: 1.05rem; font-weight: 700; margin-top: .15rem; }
+    ul, ol { margin: .4rem 0 0; padding-left: 1.2rem; font-size: .88rem; }
+    li { margin-bottom: .35rem; }
+    .footer { text-align: center; font-size: .8rem; color: var(--muted); margin-top: 1.5rem; }
+    .footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <div class="brand">
+      <h1>AgentConsumer</h1>
+      <p id="subtitle">Co-pilot Keputusan Belanja Rasional &amp; Detektor Dark Pattern</p>
+    </div>
+    <button class="lang-btn" id="langToggle" onclick="toggleLang()">🇬🇧 English</button>
+  </div>
+
+  <div class="presets">
+    <button class="preset-btn" onclick="loadPreset('shopee')" id="pShopee">🛍️ Flash Sale + Proteksi</button>
+    <button class="preset-btn" onclick="loadPreset('bnpl')" id="pBnpl">💳 Cicilan "0%" SPayLater</button>
+    <button class="preset-btn" onclick="loadPreset('sub')" id="pSub">🔁 Langganan Trial</button>
+    <button class="preset-btn" onclick="loadPreset('clean')" id="pClean">✅ Belanja Rasional</button>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h2 id="hItem">1. Detail Barang / Penawaran</h2>
+        <div class="field">
+          <label id="lName">Nama Produk / Penawaran</label>
+          <input type="text" id="itemName" value="TWS Earbuds Flash Sale" oninput="compute()" />
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label id="lPrice">Harga Tercantum (Rp)</label>
+            <input type="number" id="price" value="450000" min="0" oninput="compute()" />
+          </div>
+          <div class="field">
+            <label id="lFees">Ongkir + Biaya Layanan (Rp)</label>
+            <input type="number" id="fees" value="40000" min="0" oninput="compute()" />
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label id="lPrechecked">Add-on Tercentang Otomatis (Rp)</label>
+            <input type="number" id="prechecked" value="49000" min="0" oninput="compute()" />
+          </div>
+          <div class="field">
+            <label id="lAlt">Harga Alternatif Termurah (Rp, opsional)</label>
+            <input type="number" id="altPrice" value="320000" min="0" oninput="compute()" />
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label id="lNeed">Seberapa Butuh? (1=Impulsif, 10=Wajib)</label>
+            <input type="number" id="needScore" value="4" min="1" max="10" oninput="compute()" />
+          </div>
+          <div class="field">
+            <label id="lUses">Perkiraan Dipakai (kali)</label>
+            <input type="number" id="expectedUses" value="50" min="1" oninput="compute()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="hDp">2. Cek Dark Pattern &amp; Cicilan</h2>
+        <div class="check-row"><input type="checkbox" id="dpUrgency" checked onchange="compute()" /><label for="dpUrgency" id="lUrg">Timer hitung mundur / "Stok tinggal sedikit!"</label></div>
+        <div class="check-row"><input type="checkbox" id="dpVoucher" onchange="compute()" /><label for="dpVoucher" id="lVoucher">Harga bertuliskan "Dengan Voucher" / diskon besar</label></div>
+        <div class="check-row"><input type="checkbox" id="dpWarranty" onchange="compute()" /><label for="dpWarranty" id="lWarranty">Toko non-Official / Garansi toko 3–12 bulan (bukan resmi)</label></div>
+
+        <div class="toggle-box" style="margin-top:.75rem;">
+          <div class="check-row" style="margin-bottom:.4rem;">
+            <input type="checkbox" id="useBnpl" onchange="toggleBoxes()" />
+            <label for="useBnpl"><strong id="lBnplToggle">Pakai Cicilan / SPayLater / PayLater</strong></label>
+          </div>
+          <div id="bnplBox" style="display:none;">
+            <div class="row2">
+              <div class="field"><label id="lTenor">Tenor (bulan)</label><input type="number" id="bnplTenor" value="6" min="1" oninput="compute()" /></div>
+              <div class="field"><label id="lInstallment">Cicilan / bulan (Rp)</label><input type="number" id="bnplAmount" value="525000" min="0" oninput="compute()" /></div>
+            </div>
+            <div class="field" style="margin-bottom:0;"><label id="lAdminFee">Biaya Admin Awal (Rp)</label><input type="number" id="bnplFee" value="150000" min="0" oninput="compute()" /></div>
+          </div>
+        </div>
+
+        <div class="toggle-box">
+          <div class="check-row" style="margin-bottom:.4rem;">
+            <input type="checkbox" id="useSub" onchange="toggleBoxes()" />
+            <label for="useSub"><strong id="lSubToggle">Ini Langganan Bulanan (Subscription)</strong></label>
+          </div>
+          <div id="subBox" style="display:none;">
+            <div class="check-row"><input type="checkbox" id="dpRoach" onchange="compute()" /><label for="dpRoach" id="lRoach">Sulit dibatalkan (harus chat CS / telepon)</label></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="hProf">3. Profil Finansial Kamu (untuk kalibrasi)</h2>
+        <div class="row2">
+          <div class="field"><label id="lWage">Gaji Bersih / Jam (Rp)</label><input type="number" id="wage" value="150000" min="1000" oninput="compute()" /></div>
+          <div class="field"><label id="lBudget">Budget Jajan / Bulan (Rp)</label><input type="number" id="budget" value="3000000" min="1000" oninput="compute()" /></div>
+        </div>
+        <div class="field" style="margin-bottom:0;"><label id="lCool">Batas Wajib Tunggu / Cooling-Off (Rp)</label><input type="number" id="coolThresh" value="500000" min="0" oninput="compute()" /></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card verdict-card">
+        <div id="verdictPill" class="verdict-pill">TUNDA</div>
+        <div class="score-line" id="scoreLine">Skor Rasionalitas: 54/100 · Risiko Manipulasi: TINGGI</div>
+      </div>
+
+      <div class="card">
+        <h2 id="hMetrics">Ringkasan Biaya Nyata</h2>
+        <div class="metrics">
+          <div class="metric"><div class="lbl" id="mTcoLbl">Total Biaya Sebenarnya</div><div class="val" id="mTco">-</div></div>
+          <div class="metric"><div class="lbl" id="mHoursLbl">Setara Jam Kerja</div><div class="val" id="mHours">-</div></div>
+          <div class="metric"><div class="lbl" id="mBudgetLbl">Dampak Budget Bulanan</div><div class="val" id="mBudget">-</div></div>
+          <div class="metric"><div class="lbl" id="mExtraLbl">Biaya per Pemakaian</div><div class="val" id="mExtra">-</div></div>
+        </div>
+        <div id="financeAlert" style="font-size:.86rem; padding:.65rem; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; display:none;"></div>
+      </div>
+
+      <div class="card">
+        <h2 id="hRadar">Radar Dark Pattern &amp; Bias Kognitif</h2>
+        <ul id="radarList"></ul>
+      </div>
+
+      <div class="card">
+        <h2 id="hActions">Langkah Konkret</h2>
+        <ol id="actionList"></ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Open-source psychology &amp; consumer decision co-pilot ·
+    <a href="https://github.com/enarhetali/agentconsumer" target="_blank" rel="noopener">GitHub: enarhetali/agentconsumer</a>
+  </div>
+</div>
+
+<script>
+let lang = "id";
+
+const I18N = {
+  id: {
+    subtitle: "Co-pilot Keputusan Belanja Rasional & Detektor Dark Pattern",
+    langBtn: "🇬🇧 English",
+    hItem: "1. Detail Barang / Penawaran",
+    lName: "Nama Produk / Penawaran",
+    lPrice: "Harga Tercantum (Rp)",
+    lFees: "Ongkir + Biaya Layanan (Rp)",
+    lPrechecked: "Add-on Tercentang Otomatis (Rp)",
+    lAlt: "Harga Alternatif Termurah (Rp, opsional)",
+    lNeed: "Seberapa Butuh? (1=Impulsif, 10=Wajib)",
+    lUses: "Perkiraan Dipakai (kali)",
+    hDp: "2. Cek Dark Pattern & Cicilan",
+    lUrg: 'Timer hitung mundur / "Stok tinggal sedikit!"',
+    lVoucher: 'Harga bertuliskan "Dengan Voucher" / diskon besar',
+    lWarranty: "Toko non-Official / Garansi toko 3–12 bulan (bukan resmi)",
+    lBnplToggle: "Pakai Cicilan / SPayLater / PayLater",
+    lTenor: "Tenor (bulan)",
+    lInstallment: "Cicilan / bulan (Rp)",
+    lAdminFee: "Biaya Admin Awal (Rp)",
+    lSubToggle: "Ini Langganan Bulanan (Subscription)",
+    lRoach: "Sulit dibatalkan (harus chat CS / telepon)",
+    hProf: "3. Profil Finansial Kamu (untuk kalibrasi)",
+    lWage: "Gaji Bersih / Jam (Rp)",
+    lBudget: "Budget Jajan / Bulan (Rp)",
+    lCool: "Batas Wajib Tunggu / Cooling-Off (Rp)",
+    hMetrics: "Ringkasan Biaya Nyata",
+    mTcoLbl: "Total Biaya Sebenarnya",
+    mHoursLbl: "Setara Jam Kerja",
+    mBudgetLbl: "Dampak Budget Bulanan",
+    mExtraLbl: "Biaya per Pemakaian",
+    hRadar: "Radar Dark Pattern & Bias Kognitif",
+    hActions: "Langkah Konkret",
+    verdicts: { BUY: "BELI", WAIT: "TUNDA", SKIP: "LEWATI" },
+    risks: { LOW: "RENDAH", MEDIUM: "SEDANG", HIGH: "TINGGI", CRITICAL: "KRITIS" },
+  },
+  en: {
+    subtitle: "Rational Consumer Decision Co-Pilot & Dark Pattern Detector",
+    langBtn: "🇮🇩 Bahasa Indonesia",
+    hItem: "1. Product / Offer Details",
+    lName: "Product / Offer Name",
+    lPrice: "Listed Price (Rp)",
+    lFees: "Shipping + Service Fees (Rp)",
+    lPrechecked: "Pre-checked Add-ons (Rp)",
+    lAlt: "Cheapest Comparable Alternative (Rp, optional)",
+    lNeed: "Need Score (1=Impulse, 10=Essential)",
+    lUses: "Expected Uses",
+    hDp: "2. Dark Pattern & Financing Check",
+    lUrg: 'Countdown timer / "Only a few left!"',
+    lVoucher: 'Price marked "With Voucher" / steep anchor discount',
+    lWarranty: "Non-Official store / 3–12 mo shop warranty (grey-market risk)",
+    lBnplToggle: "Using Installments / BNPL / SPayLater",
+    lTenor: "Installments (months)",
+    lInstallment: "Monthly Payment (Rp)",
+    lAdminFee: "Upfront Admin Fee (Rp)",
+    lSubToggle: "Monthly Subscription",
+    lRoach: "Hard to cancel (requires live chat / phone call)",
+    hProf: "3. Your Financial Baseline",
+    lWage: "Net Hourly Wage (Rp)",
+    lBudget: "Monthly Discretionary Budget (Rp)",
+    lCool: "Cooling-Off Threshold (Rp)",
+    hMetrics: "True Cost Summary",
+    mTcoLbl: "True Total Cost (TCO)",
+    mHoursLbl: "Work-Hours Equivalent",
+    mBudgetLbl: "Monthly Budget Impact",
+    mExtraLbl: "Cost per Use",
+    hRadar: "Dark Pattern & Cognitive Bias Radar",
+    hActions: "Action Steps",
+    verdicts: { BUY: "BUY", WAIT: "WAIT", SKIP: "SKIP" },
+    risks: { LOW: "LOW", MEDIUM: "MEDIUM", HIGH: "HIGH", CRITICAL: "CRITICAL" },
+  }
+};
+
+function fmtRp(n) {
+  return "Rp " + Math.round(n).toLocaleString("id-ID");
+}
+
+function toggleLang() {
+  lang = lang === "id" ? "en" : "id";
+  const t = I18N[lang];
+  for (const k of ["subtitle","hItem","lName","lPrice","lFees","lPrechecked","lAlt","lNeed","lUses","hDp","lUrg","lVoucher","lWarranty","lBnplToggle","lTenor","lInstallment","lAdminFee","lSubToggle","lRoach","hProf","lWage","lBudget","lCool","hMetrics","mTcoLbl","mHoursLbl","mBudgetLbl","mExtraLbl","hRadar","hActions"]) {
+    document.getElementById(k).textContent = t[k];
+  }
+  document.getElementById("langToggle").textContent = t.langBtn;
+  compute();
+}
+
+function toggleBoxes() {
+  document.getElementById("bnplBox").style.display = document.getElementById("useBnpl").checked ? "block" : "none";
+  document.getElementById("subBox").style.display = document.getElementById("useSub").checked ? "block" : "none";
+  compute();
+}
+
+function loadPreset(type) {
+  const set = (id, val) => { document.getElementById(id).value = val; };
+  const chk = (id, val) => { document.getElementById(id).checked = val; };
+  if (type === "shopee") {
+    set("itemName", "TWS Earbuds Flash Sale"); set("price", 450000); set("fees", 40000);
+    set("prechecked", 49000); set("altPrice", 320000); set("needScore", 4); set("expectedUses", 50);
+    chk("dpUrgency", true); chk("dpVoucher", true); chk("dpWarranty", false);
+    chk("useBnpl", false); chk("useSub", false); chk("dpRoach", false);
+  } else if (type === "bnpl") {
+    set("itemName", "Smartphone Cicilan 0% Promo"); set("price", 3000000); set("fees", 0);
+    set("prechecked", 0); set("altPrice", 0); set("needScore", 5); set("expectedUses", 365);
+    chk("dpUrgency", true); chk("dpVoucher", false); chk("dpWarranty", true);
+    chk("useBnpl", true); set("bnplTenor", 6); set("bnplAmount", 525000); set("bnplFee", 150000);
+    chk("useSub", false); chk("dpRoach", false);
+  } else if (type === "sub") {
+    set("itemName", "AI Writing Pro Monthly"); set("price", 299000); set("fees", 0);
+    set("prechecked", 0); set("altPrice", 0); set("needScore", 4); set("expectedUses", 8);
+    chk("dpUrgency", false); chk("dpVoucher", false); chk("dpWarranty", false);
+    chk("useBnpl", false); chk("useSub", true); chk("dpRoach", true);
+  } else {
+    set("itemName", "Mouse Ergonomis (Kerja)"); set("price", 450000); set("fees", 0);
+    set("prechecked", 0); set("altPrice", 0); set("needScore", 9); set("expectedUses", 500);
+    chk("dpUrgency", false); chk("dpVoucher", false); chk("dpWarranty", false);
+    chk("useBnpl", false); chk("useSub", false); chk("dpRoach", false);
+  }
+  toggleBoxes();
+}
+
+function calcEffectiveApr(principal, n, amount, fee) {
+  const netFin = principal - fee;
+  const totalPaid = fee + n * amount;
+  if (netFin <= 0 || totalPaid <= principal) return { apr: 0, totalPaid, cost: totalPaid - principal };
+  let lo = 0, hi = 5;
+  for (let i = 0; i < 80; i++) {
+    const mid = (lo + hi) / 2;
+    let pv = 0;
+    for (let k = 1; k <= n; k++) pv += mid === 0 ? amount : amount / Math.pow(1 + mid, k);
+    if (pv > netFin) lo = mid; else hi = mid;
+  }
+  const r = (lo + hi) / 2;
+  const apr = (Math.pow(1 + r, 365 / 30) - 1) * 100;
+  return { apr, totalPaid, cost: totalPaid - principal };
+}
+
+function compute() {
+  const t = I18N[lang];
+  const price = Math.max(0, Number(document.getElementById("price").value) || 0);
+  const fees = Math.max(0, Number(document.getElementById("fees").value) || 0);
+  const prechecked = Math.max(0, Number(document.getElementById("prechecked").value) || 0);
+  const altPrice = Math.max(0, Number(document.getElementById("altPrice").value) || 0);
+  const need = Math.min(10, Math.max(1, Number(document.getElementById("needScore").value) || 5));
+  const uses = Math.max(1, Number(document.getElementById("expectedUses").value) || 1);
+  const wage = Math.max(1, Number(document.getElementById("wage").value) || 150000);
+  const budget = Math.max(1, Number(document.getElementById("budget").value) || 3000000);
+  const coolThresh = Math.max(0, Number(document.getElementById("coolThresh").value) || 500000);
+
+  const trueTco = price + fees;
+  const workHours = trueTco / wage;
+  const budgetPct = (trueTco / budget) * 100;
+  const costPerUse = trueTco / uses;
+  const feePct = price > 0 ? (fees / price) * 100 : 0;
+
+  const findings = [];
+  if (prechecked > 0) findings.push({ sev: 4, msg: lang === "id" ? `[4/5] Sneak into Basket: Add-on tercentang otomatis (${fmtRp(prechecked)}) — Default Bias` : `[4/5] Sneak into Basket: Pre-checked add-ons (${fmtRp(prechecked)}) — Default Bias` });
+  if (feePct >= 15) findings.push({ sev: 4, msg: lang === "id" ? `[4/5] Drip Pricing: Biaya checkout menambah +${feePct.toFixed(1)}% dari harga awal` : `[4/5] Drip Pricing: Checkout fees add +${feePct.toFixed(1)}%` });
+  if (document.getElementById("dpUrgency").checked) findings.push({ sev: 3, msg: lang === "id" ? `[3/5] Fake Urgency: Timer / klaim stok terbatas — Scarcity Heuristic` : `[3/5] Fake Urgency: Countdown / scarcity claim — Scarcity Heuristic` });
+  if (document.getElementById("dpVoucher").checked) findings.push({ sev: 2, msg: lang === "id" ? `[2/5] Voucher Anchoring: Pastikan harga setelah voucher tidak terkena batas maksimal diskon` : `[2/5] Voucher Anchoring: Verify final price after voucher caps` });
+  if (document.getElementById("dpWarranty").checked) findings.push({ sev: 4, msg: lang === "id" ? `[4/5] Risiko Garansi Distributor: Pastikan bukan unit grey-market tanpa garansi resmi` : `[4/5] Grey-Market Warranty Risk: Non-official store / short shop warranty` });
+
+  let bnplRes = null;
+  if (document.getElementById("useBnpl").checked) {
+    const n = Math.max(1, Number(document.getElementById("bnplTenor").value) || 1);
+    const amt = Math.max(0, Number(document.getElementById("bnplAmount").value) || 0);
+    const fee = Math.max(0, Number(document.getElementById("bnplFee").value) || 0);
+    bnplRes = calcEffectiveApr(trueTco || price, n, amt, fee);
+    if (bnplRes.apr >= 15) {
+      findings.push({ sev: bnplRes.apr >= 36 ? 5 : 4, msg: lang === "id" ? `[5/5] Ilusi Cicilan 0%: Bunga efektif sebenarnya ${bnplRes.apr.toFixed(1)}% APR (selisih ${fmtRp(bnplRes.cost)}) — Payment Decoupling` : `[5/5] 0% Interest Illusion: True effective APR is ${bnplRes.apr.toFixed(1)}% (${fmtRp(bnplRes.cost)} extra) — Payment Decoupling` });
+    }
+  }
+
+  let subY1 = 0, subY5Opp = 0;
+  if (document.getElementById("useSub").checked) {
+    subY1 = trueTco * 12;
+    const rm = 0.05 / 12;
+    subY5Opp = trueTco * ((Math.pow(1 + rm, 60) - 1) / rm);
+    if (document.getElementById("dpRoach").checked) {
+      findings.push({ sev: 5, msg: lang === "id" ? `[5/5] Roach Motel: Daftar mudah, batal sulit — Friction & Status Quo Bias` : `[5/5] Roach Motel: Easy signup, hard to cancel — Friction Bias` });
+    }
+  }
+
+  const totalSev = findings.reduce((s, f) => s + f.sev, 0);
+  const maxSev = findings.reduce((m, f) => Math.max(m, f.sev), 0);
+  let risk = "LOW";
+  if (totalSev >= 10 || (maxSev >= 5 && findings.length >= 2)) risk = "CRITICAL";
+  else if (totalSev >= 6 || maxSev >= 4) risk = "HIGH";
+  else if (totalSev >= 3) risk = "MEDIUM";
+
+  let score = 100;
+  if (need <= 3) score -= 25; else if (need <= 5) score -= 10;
+  if (budgetPct > 30) score -= Math.min(25, Math.floor((budgetPct - 30) * 0.6) + 5);
+  if (feePct > 10) score -= Math.min(15, Math.floor(feePct * 0.5));
+  if (altPrice > 0 && ((trueTco - altPrice) / altPrice) * 100 > 15) score -= Math.min(15, Math.floor(((trueTco - altPrice) / altPrice) * 30));
+  score -= Math.min(30, totalSev * 3);
+  if (bnplRes && bnplRes.apr >= 15) score -= 15;
+  score = Math.max(0, Math.min(100, score));
+
+  const commitment = subY1 > 0 ? subY1 : trueTco;
+  let coolHrs = 0;
+  if (commitment >= coolThresh) coolHrs = commitment >= coolThresh * 3 ? 72 : 24;
+  if ((document.getElementById("dpUrgency").checked || risk === "HIGH" || risk === "CRITICAL") && coolHrs < 24) coolHrs = 24;
+
+  let verdict = "BUY";
+  if (score < 45 || (bnplRes && bnplRes.apr >= 36 && need < 7)) verdict = "SKIP";
+  else if (score < 72 || coolHrs > 0 || risk === "HIGH" || risk === "CRITICAL") verdict = "WAIT";
+
+  const pill = document.getElementById("verdictPill");
+  pill.textContent = t.verdicts[verdict] + (coolHrs > 0 ? ` (${coolHrs}h)` : "");
+  pill.style.color = verdict === "BUY" ? "var(--buy-fg)" : verdict === "WAIT" ? "var(--wait-fg)" : "var(--skip-fg)";
+  pill.style.background = verdict === "BUY" ? "var(--buy-bg)" : verdict === "WAIT" ? "var(--wait-bg)" : "var(--skip-bg)";
+
+  document.getElementById("scoreLine").textContent = lang === "id"
+    ? `Skor Rasionalitas: ${score}/100 · Risiko Manipulasi: ${t.risks[risk]}`
+    : `Rationality Score: ${score}/100 · Manipulation Risk: ${t.risks[risk]}`;
+
+  document.getElementById("mTco").textContent = fmtRp(trueTco);
+  document.getElementById("mHours").textContent = `${workHours.toFixed(1)} ${lang === "id" ? "jam" : "hrs"}`;
+  document.getElementById("mBudget").textContent = `${budgetPct.toFixed(1)}%`;
+  document.getElementById("mExtra").textContent = fmtRp(costPerUse);
+
+  const alertBox = document.getElementById("financeAlert");
+  if (bnplRes) {
+    alertBox.style.display = "block";
+    alertBox.innerHTML = lang === "id"
+      ? `<strong>Cek Cicilan:</strong> Total bayar <strong>${fmtRp(bnplRes.totalPaid)}</strong> · Bunga efektif: <strong>${bnplRes.apr.toFixed(1)}% APR</strong>`
+      : `<strong>BNPL Check:</strong> Total paid <strong>${fmtRp(bnplRes.totalPaid)}</strong> · Effective APR: <strong>${bnplRes.apr.toFixed(1)}%</strong>`;
+  } else if (subY1 > 0) {
+    alertBox.style.display = "block";
+    alertBox.innerHTML = lang === "id"
+      ? `<strong>Biaya Langganan:</strong> 1 Tahun = <strong>${fmtRp(subY1)}</strong> · Opportunity cost 5 Tahun = <strong>${fmtRp(subY5Opp)}</strong>`
+      : `<strong>Subscription Cost:</strong> 1-Year = <strong>${fmtRp(subY1)}</strong> · 5-Year opportunity cost = <strong>${fmtRp(subY5Opp)}</strong>`;
+  } else {
+    alertBox.style.display = "none";
+  }
+
+  const radarList = document.getElementById("radarList");
+  const radarItems = findings.map(f => f.msg);
+  if (altPrice > 0 && trueTco > altPrice) {
+    const prem = ((trueTco - altPrice) / altPrice) * 100;
+    radarItems.push(lang === "id" ? `Anchoring / Brand Premium: Kamu membayar +${prem.toFixed(1)}% lebih mahal dari alternatif (${fmtRp(altPrice)}).` : `Anchoring / Brand Premium: +${prem.toFixed(1)}% above comparable alternative (${fmtRp(altPrice)}).`);
+  }
+  if (!radarItems.length) radarItems.push(lang === "id" ? "Tidak ada dark pattern terdeteksi." : "No dark patterns detected.");
+  radarList.innerHTML = radarItems.map(x => `<li>${x}</li>`).join("");
+
+  const actions = [];
+  if (prechecked > 0) actions.push(lang === "id" ? `Matikan centang add-on untuk langsung hemat ${fmtRp(prechecked)}.` : `Uncheck pre-selected add-ons to save ${fmtRp(prechecked)} immediately.`);
+  if (coolHrs > 0) actions.push(lang === "id" ? `Tahan diri (cooling-off) selama ${coolHrs} jam sebelum checkout.` : `Enforce a ${coolHrs}-hour cooling-off rule before checkout.`);
+  if (bnplRes && bnplRes.apr >= 15) actions.push(lang === "id" ? `Hindari cicilan berbunga efektif ${bnplRes.apr.toFixed(1)}% APR; lebih baik tunggu & bayar tunai.` : `Avoid ${bnplRes.apr.toFixed(1)}% effective APR; save and pay cash.`);
+  if (document.getElementById("dpWarranty").checked) actions.push(lang === "id" ? `Tanya penjual: apakah garansi resmi Indonesia atau garansi toko/distributor?` : `Ask seller to confirm official brand warranty vs. shop warranty.`);
+  if (altPrice > 0 && trueTco > altPrice * 1.15) actions.push(lang === "id" ? `Bandingkan ulang dengan alternatif seharga ${fmtRp(altPrice)}.` : `Re-evaluate the ${fmtRp(altPrice)} comparable alternative.`);
+  if (!actions.length) actions.push(lang === "id" ? "Boleh lanjut jika sesuai budget dan ulasan independennya bagus." : "Proceed if it fits your budget and independent reviews are solid.");
+  document.getElementById("actionList").innerHTML = actions.map(x => `<li>${x}</li>`).join("");
+}
+
+compute();
+</script>
+</body>
+</html>
