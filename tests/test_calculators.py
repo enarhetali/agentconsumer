@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from agentconsumer.calculators import (
     calculate_subscription_compounding,
     calculate_true_tco,
 )
+from agentconsumer.experiment import CONDITIONS, ExperimentTrial, assign_condition, export_csv, log_trial
 from agentconsumer.models import PurchaseInput, UserProfile
 
 
@@ -105,6 +107,30 @@ class TestCalculators(unittest.TestCase):
         audit = audit_purchase(item, self.profile)
         self.assertGreaterEqual(audit.cooling_off_hours, 24)
         self.assertEqual(audit.verdict, "WAIT")
+
+    def test_experiment_logging_and_csv_export(self) -> None:
+        cond = assign_condition(seed=42)
+        self.assertIn(cond, CONDITIONS)
+        with tempfile.TemporaryDirectory() as tmp:
+            log_path = Path(tmp) / "trials.jsonl"
+            csv_path = Path(tmp) / "trials.csv"
+            trial = ExperimentTrial(
+                participant_id="P-101",
+                condition=cond,
+                vignette_id="V1_flash_proteksi",
+                decision="wait_cooling_off",
+                unchecked_addon=True,
+                chose_bnpl=False,
+                purchase_intention_1_7=3,
+                perceived_manipulation_1_7=6,
+                reaction_time_ms=8420,
+            )
+            log_trial(trial, log_path)
+            count = export_csv(log_path, csv_path)
+            self.assertEqual(count, 1)
+            csv_text = csv_path.read_text(encoding="utf-8")
+            self.assertIn("P-101", csv_text)
+            self.assertIn("V1_flash_proteksi", csv_text)
 
 
 if __name__ == "__main__":

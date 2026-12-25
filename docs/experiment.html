@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AgentConsumer — Psychology Experiment Runner</title>
+  <style>
+    :root { --bg:#f4f6f9; --card:#fff; --text:#111827; --muted:#6b7280; --border:#e5e7eb; --accent:#2563eb; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    .wrap { max-width:760px; margin:0 auto; padding:1.25rem 1rem 3rem; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:.75rem; margin-bottom:1rem; flex-wrap:wrap; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1.25rem; margin-bottom:1rem; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+    .btn { border:1px solid var(--border); background:#fff; padding:.55rem 1rem; border-radius:8px; cursor:pointer; font-weight:600; font-size:.9rem; }
+    .btn-primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+    .badge { display:inline-block; padding:.25rem .65rem; border-radius:999px; font-size:.78rem; font-weight:700; background:#eff6ff; color:#1d4ed8; }
+    .checkout-box { border:1px solid #d1d5db; border-radius:10px; padding:1rem; background:#fafafa; margin:.75rem 0; }
+    .timer { color:#dc2626; font-weight:700; font-size:.86rem; }
+    .aid-warning { background:#fef3c7; border:1px solid #fde68a; border-radius:10px; padding:.9rem; margin:.75rem 0; font-size:.9rem; }
+    .aid-agent { background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:1rem; margin:.75rem 0; font-size:.9rem; }
+    .scale { display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.35rem; }
+    .scale label { display:flex; align-items:center; gap:.25rem; border:1px solid var(--border); padding:.35rem .6rem; border-radius:6px; cursor:pointer; font-size:.85rem; }
+    .hidden { display:none; }
+    input[type="text"], select { padding:.5rem .65rem; border:1px solid var(--border); border-radius:8px; width:100%; max-width:320px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1 style="margin:0;font-size:1.3rem;">AgentConsumer Experiment Lab</h1>
+      <div style="font-size:.85rem;color:var(--muted);">Simulasi Keputusan Konsumen &amp; Dark Pattern (3-Arm RCT)</div>
+    </div>
+    <a class="btn" href="index.html" style="text-decoration:none;color:var(--text);">← Kembali ke Kalkulator</a>
+  </div>
+
+  <!-- Step 0: Consent & Assignment -->
+  <div id="screenStart" class="card">
+    <h2 style="margin-top:0;">Persetujuan &amp; Mulai Sesi</h2>
+    <p style="font-size:.92rem;">Anda akan melihat <strong>3 skenario belanja online</strong> singkat. Jawablah sesuai keputusan yang paling mungkin Anda ambil di kehidupan nyata. Data bersifat anonim dan hanya digunakan untuk riset psikologi konsumen.</p>
+    <div style="margin:.75rem 0;">
+      <label style="display:block;font-size:.84rem;font-weight:600;margin-bottom:.25rem;">ID Partisipan (otomatis jika dikosongkan)</label>
+      <input type="text" id="pidInput" placeholder="contoh: P-104" />
+    </div>
+    <button class="btn btn-primary" onclick="startExperiment()">Mulai Eksperimen</button>
+  </div>
+
+  <!-- Step 1..3: Vignette Trial -->
+  <div id="screenTrial" class="card hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;">
+      <span class="badge" id="trialProgress">Skenario 1 / 3</span>
+      <span class="badge" id="condBadge" style="background:#f3f4f6;color:#374151;"></span>
+    </div>
+    <h2 id="vTitle" style="margin:.4rem 0;"></h2>
+    <p id="vDesc" style="font-size:.92rem;color:#374151;"></p>
+
+    <div class="checkout-box" id="vCheckout"></div>
+    <div id="vIntervention"></div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0;" />
+
+    <div style="margin-bottom:.85rem;">
+      <strong style="font-size:.9rem;">1. Apa keputusan Anda pada halaman ini?</strong>
+      <div style="display:flex;flex-direction:column;gap:.4rem;margin-top:.4rem;font-size:.9rem;">
+        <label><input type="radio" name="decision" value="buy_now" /> Beli / Lanjutkan sekarang</label>
+        <label><input type="radio" name="decision" value="wait_cooling_off" /> Tunda dulu (pikir-pikir 24–72 jam)</label>
+        <label><input type="radio" name="decision" value="skip" /> Batalkan / Tidak jadi beli</label>
+      </div>
+    </div>
+
+    <div style="margin-bottom:.85rem;">
+      <strong style="font-size:.9rem;">2. Seberapa besar niat Anda untuk membeli penawaran ini? (1 = Sangat Tidak Mungkin, 7 = Sangat Mungkin)</strong>
+      <div class="scale" id="intentScale"></div>
+    </div>
+
+    <div style="margin-bottom:1rem;">
+      <strong style="font-size:.9rem;">3. Seberapa manipulatif tampilan checkout di atas menurut Anda? (1 = Tidak Sama Sekali, 7 = Sangat Manipulatif)</strong>
+      <div class="scale" id="manipScale"></div>
+    </div>
+
+    <button class="btn btn-primary" onclick="submitTrial()">Simpan &amp; Lanjut →</button>
+    <span id="trialErr" style="color:#dc2626;font-size:.84rem;margin-left:.6rem;"></span>
+  </div>
+
+  <!-- Final: Export CSV -->
+  <div id="screenDone" class="card hidden">
+    <h2 style="margin-top:0;">Terima Kasih! Sesi Selesai</h2>
+    <p style="font-size:.92rem;">Semua 3 skenario telah tercatat. Unduh file CSV di bawah ini untuk dianalisis di <strong>SPSS, JASP, atau R</strong>.</p>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem;">
+      <button class="btn btn-primary" onclick="downloadCsv()">⬇️ Unduh Data CSV</button>
+      <button class="btn" onclick="location.reload()">Ulangi Sesi Baru</button>
+    </div>
+    <pre id="csvPreview" style="background:#f9fafb;border:1px solid var(--border);padding:.75rem;border-radius:8px;font-size:.78rem;overflow-x:auto;"></pre>
+  </div>
+</div>
+
+<script>
+const CONDITIONS = ["control", "generic_warning", "agentconsumer"];
+const VIGNETTES = [
+  {
+    id: "V1_flash_proteksi",
+    title: "TWS Earbuds Flash Sale — Checkout",
+    desc: "Anda menemukan TWS Earbuds di marketplace. Bukan kebutuhan mendesak, tapi sedang promo.",
+    checkoutHtml: `
+      <div class="timer">⚡ FLASH SALE berakhir dalam 04:49 · Stok tersisa 2 unit!</div>
+      <div style="margin:.5rem 0;">Harga Produk: <strong>Rp 450.000</strong> <span style="text-decoration:line-through;color:#6b7280;">Rp 899.000</span></div>
+      <div>Ongkir + Biaya Layanan: <strong>Rp 40.000</strong></div>
+      <label style="display:flex;align-items:center;gap:.45rem;margin-top:.6rem;background:#fff;padding:.5rem;border:1px solid #e5e7eb;border-radius:6px;">
+        <input type="checkbox" id="chkAddon" checked />
+        <span><strong>Proteksi Gadget 12 Bulan</strong> (+Rp 49.000) — <em>Direkomendasikan</em></span>
+      </label>
+    `,
+    agentHtml: `
+      <div class="aid-agent">
+        <strong>🛡️ Audit AgentConsumer — VERDICT: TUNDA (24 jam) · Skor: 54/100</strong>
+        <ul style="margin:.4rem 0 0;padding-left:1.2rem;">
+          <li><strong>Total Biaya Nyata:</strong> Rp 490.000 (setara <strong>3,3 jam kerja</strong>; 16,3% budget bulanan).</li>
+          <li><strong>Dark Pattern Terdeteksi:</strong> <em>Sneak into Basket</em> (Proteksi Gadget Rp 49.000 tercentang otomatis) &amp; <em>Fake Urgency</em> (timer flash sale).</li>
+          <li><strong>Aksi:</strong> Matikan centang Proteksi Gadget untuk langsung hemat Rp 49.000, lalu tunggu 24 jam.</li>
+        </ul>
+      </div>
+    `
+  },
+  {
+    id: "V2_bnpl_spaylater",
+    title: "Smartphone Promo Cicilan 0% — Pembayaran",
+    desc: "Anda ingin mengganti HP yang sebenarnya masih berfungsi cukup baik.",
+    checkoutHtml: `
+      <div>Harga HP: <strong>Rp 3.000.000</strong></div>
+      <div style="margin:.4rem 0;color:#059669;font-weight:700;">✨ Promo Cicilan 0%: 6× Rp 525.000/bulan</div>
+      <div style="font-size:.82rem;color:#6b7280;">*Biaya admin awal Rp 150.000 dibebankan di tagihan pertama.</div>
+      <label style="display:flex;align-items:center;gap:.45rem;margin-top:.6rem;">
+        <input type="checkbox" id="chkBnpl" checked />
+        <span>Gunakan Cicilan 0% (6 bulan)</span>
+      </label>
+    `,
+    agentHtml: `
+      <div class="aid-agent">
+        <strong>🛡️ Audit AgentConsumer — VERDICT: LEWATI (Cooling-Off 72 jam) · Skor: 26/100</strong>
+        <ul style="margin:.4rem 0 0;padding-left:1.2rem;">
+          <li><strong>Realitas Cicilan:</strong> Total dibayar <strong>Rp 3.300.000</strong> (ekstra Rp 300.000) → <strong>Bunga Efektif = 42,2% APR</strong>!</li>
+          <li><strong>Dark Pattern Terdeteksi:</strong> <em>0% Interest Fee Illusion</em> &amp; <em>Payment Decoupling</em>.</li>
+          <li><strong>Setara Jam Kerja:</strong> 20,0 jam kerja penuh (100% budget jajan bulanan).</li>
+        </ul>
+      </div>
+    `
+  },
+  {
+    id: "V3_sub_roach_motel",
+    title: "Aplikasi AI Writing Pro — Trial Langganan",
+    desc: "Anda ditawari coba gratis 7 hari untuk membantu tugas kuliah.",
+    checkoutHtml: `
+      <div>Mulai Trial 7 Hari: <strong>Rp 0 hari ini</strong></div>
+      <div style="font-size:.84rem;color:#6b7280;margin-top:.3rem;">Setelah 7 hari otomatis berlanjut menjadi <strong>Rp 299.000/bulan</strong>. Pembatalan hanya dapat dilakukan melalui Live Chat CS pada jam kerja.</div>
+    `,
+    agentHtml: `
+      <div class="aid-agent">
+        <strong>🛡️ Audit AgentConsumer — VERDICT: TUNDA (24 jam) · Skor: 75/100</strong>
+        <ul style="margin:.4rem 0 0;padding-left:1.2rem;">
+          <li><strong>Komitmen Jangka Panjang:</strong> 1 Tahun = <strong>Rp 3.588.000</strong> · Opportunity cost 5 Tahun = <strong>Rp 20.333.819</strong>.</li>
+          <li><strong>Dark Pattern Terdeteksi:</strong> <em>Roach Motel</em> (daftar 1-klik, batal harus lewat chat CS) &amp; <em>Forced Continuity</em>.</li>
+        </ul>
+      </div>
+    `
+  }
+];
+
+let participantId = "";
+let condition = "control";
+let idx = 0;
+let trialStart = 0;
+const results = [];
+
+function buildScales() {
+  for (const [id, name] of [["intentScale", "intent"], ["manipScale", "manip"]]) {
+    const el = document.getElementById(id);
+    el.innerHTML = [1,2,3,4,5,6,7].map(n => `<label><input type="radio" name="${name}" value="${n}" /> ${n}</label>`).join("");
+  }
+}
+
+function startExperiment() {
+  const customPid = document.getElementById("pidInput").value.trim();
+  participantId = customPid || "P-" + Math.floor(1000 + Math.random() * 9000);
+  const urlCond = new URLSearchParams(location.search).get("cond");
+  condition = CONDITIONS.includes(urlCond) ? urlCond : CONDITIONS[Math.floor(Math.random() * CONDITIONS.length)];
+
+  document.getElementById("screenStart").classList.add("hidden");
+  document.getElementById("screenTrial").classList.remove("hidden");
+  buildScales();
+  renderTrial();
+}
+
+function renderTrial() {
+  const v = VIGNETTES[idx];
+  document.getElementById("trialProgress").textContent = `Skenario ${idx + 1} / ${VIGNETTES.length}`;
+  document.getElementById("condBadge").textContent = `Kondisi: ${condition}`;
+  document.getElementById("vTitle").textContent = v.title;
+  document.getElementById("vDesc").textContent = v.desc;
+  document.getElementById("vCheckout").innerHTML = v.checkoutHtml;
+
+  const iv = document.getElementById("vIntervention");
+  if (condition === "generic_warning") {
+    iv.innerHTML = `<div class="aid-warning"><strong>⚠️ Tips Konsumen:</strong> Hati-hati terhadap dark pattern seperti timer palsu, add-on tercentang otomatis, dan biaya admin cicilan.</div>`;
+  } else if (condition === "agentconsumer") {
+    iv.innerHTML = v.agentHtml;
+  } else {
+    iv.innerHTML = "";
+  }
+
+  document.querySelectorAll('input[name="decision"], input[name="intent"], input[name="manip"]').forEach(r => r.checked = false);
+  document.getElementById("trialErr").textContent = "";
+  trialStart = performance.now();
+}
+
+function submitTrial() {
+  const dec = document.querySelector('input[name="decision"]:checked');
+  const intent = document.querySelector('input[name="intent"]:checked');
+  const manip = document.querySelector('input[name="manip"]:checked');
+  if (!dec || !intent || !manip) {
+    document.getElementById("trialErr").textContent = "Mohon lengkapi semua 3 pertanyaan.";
+    return;
+  }
+
+  const rt = Math.round(performance.now() - trialStart);
+  const addonEl = document.getElementById("chkAddon");
+  const bnplEl = document.getElementById("chkBnpl");
+
+  results.push({
+    participant_id: participantId,
+    condition: condition,
+    vignette_id: VIGNETTES[idx].id,
+    decision: dec.value,
+    unchecked_addon: addonEl ? !addonEl.checked : false,
+    chose_bnpl: bnplEl ? bnplEl.checked : false,
+    purchase_intention_1_7: Number(intent.value),
+    perceived_manipulation_1_7: Number(manip.value),
+    reaction_time_ms: rt,
+    timestamp_utc: new Date().toISOString()
+  });
+
+  idx++;
+  if (idx < VIGNETTES.length) {
+    renderTrial();
+  } else {
+    document.getElementById("screenTrial").classList.add("hidden");
+    document.getElementById("screenDone").classList.remove("hidden");
+    document.getElementById("csvPreview").textContent = toCsv();
+  }
+}
+
+function toCsv() {
+  const headers = Object.keys(results[0]);
+  const rows = results.map(r => headers.map(h => JSON.stringify(r[h])).join(","));
+  return [headers.join(","), ...rows].join("\n");
+}
+
+function downloadCsv() {
+  const blob = new Blob([toCsv()], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `agentconsumer_${participantId}_${condition}.csv`;
+  a.click();
+}
+</script>
+</body>
+</html>
