@@ -50,3 +50,6 @@ Apply the `cognitive-debiasing-coach` skill to map each dark pattern to its unde
 - **Cognitive Bias Check & Action Steps**: Exact boxes to uncheck, cooling-off period (`24h`/`72h`), or cheaper alternatives.
 
 For experimental or A/B comparisons, pass `--frame` (`full`, `work_hours`, `opportunity_cost`, `dark_patterns`). For complex multi-option comparisons, also generate `--format html --out <path>` or render an interactive comparison using the `generative_ui` skill.
+
+### 5. UI & Copywriting Quality (`antislop`)
+Whenever generating or editing HTML reports, web pages (`docs/`), or user-facing UI/copy for `agentconsumer`, apply the `antislop` skill (no em dashes `—` in UI copy, WCAG AA contrast, `cursor: pointer` on interactive controls, 44px mobile tap targets, and purposeful design without generic AI slop). Do not load `antislop` for backend-only calculator or test work.

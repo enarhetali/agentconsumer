@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AgentConsumer — Audit Belanja Rasional &amp; Dark Pattern</title>
+  <title>AgentConsumer: Audit Belanja Rasional &amp; Dark Pattern</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -17,6 +17,7 @@
       --skip-fg: #b91c1c; --skip-bg: #fee2e2;
     }
     * { box-sizing: border-box; }
+    button, select, input[type="checkbox"], input[type="radio"], label[for] { cursor: pointer; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -443,9 +444,9 @@ function compute() {
   const feePct = price > 0 ? (fees / price) * 100 : 0;
 
   const findings = [];
-  if (prechecked > 0) findings.push({ sev: 4, msg: lang === "id" ? `[4/5] Sneak into Basket: Add-on tercentang otomatis (${fmtRp(prechecked)}) — Default Bias` : `[4/5] Sneak into Basket: Pre-checked add-ons (${fmtRp(prechecked)}) — Default Bias` });
+  if (prechecked > 0) findings.push({ sev: 4, msg: lang === "id" ? `[4/5] Sneak into Basket: Add-on tercentang otomatis (${fmtRp(prechecked)}) (Default Bias)` : `[4/5] Sneak into Basket: Pre-checked add-ons (${fmtRp(prechecked)}) (Default Bias)` });
   if (feePct >= 15) findings.push({ sev: 4, msg: lang === "id" ? `[4/5] Drip Pricing: Biaya checkout menambah +${feePct.toFixed(1)}% dari harga awal` : `[4/5] Drip Pricing: Checkout fees add +${feePct.toFixed(1)}%` });
-  if (document.getElementById("dpUrgency").checked) findings.push({ sev: 3, msg: lang === "id" ? `[3/5] Fake Urgency: Timer / klaim stok terbatas — Scarcity Heuristic` : `[3/5] Fake Urgency: Countdown / scarcity claim — Scarcity Heuristic` });
+  if (document.getElementById("dpUrgency").checked) findings.push({ sev: 3, msg: lang === "id" ? `[3/5] Fake Urgency: Timer / klaim stok terbatas (Scarcity Heuristic)` : `[3/5] Fake Urgency: Countdown / scarcity claim (Scarcity Heuristic)` });
   if (document.getElementById("dpVoucher").checked) findings.push({ sev: 2, msg: lang === "id" ? `[2/5] Voucher Anchoring: Pastikan harga setelah voucher tidak terkena batas maksimal diskon` : `[2/5] Voucher Anchoring: Verify final price after voucher caps` });
   if (document.getElementById("dpWarranty").checked) findings.push({ sev: 4, msg: lang === "id" ? `[4/5] Risiko Garansi Distributor: Pastikan bukan unit grey-market tanpa garansi resmi` : `[4/5] Grey-Market Warranty Risk: Non-official store / short shop warranty` });
 

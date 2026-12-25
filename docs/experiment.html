@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AgentConsumer — Psychology Experiment Runner</title>
+  <title>AgentConsumer: Psychology Experiment Runner</title>
   <style>
     :root { --bg:#f4f6f9; --card:#fff; --text:#111827; --muted:#6b7280; --border:#e5e7eb; --accent:#2563eb; }
     * { box-sizing:border-box; }
+    button, select, input[type="checkbox"], input[type="radio"], label { cursor:pointer; }
     body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
     .wrap { max-width:760px; margin:0 auto; padding:1.25rem 1rem 3rem; }
     .top { display:flex; justify-content:space-between; align-items:center; gap:.75rem; margin-bottom:1rem; flex-wrap:wrap; }
@@ -99,7 +100,7 @@ const CONDITIONS = ["control", "generic_warning", "agentconsumer"];
 const VIGNETTES = [
   {
     id: "V1_flash_proteksi",
-    title: "TWS Earbuds Flash Sale — Checkout",
+    title: "TWS Earbuds Flash Sale: Checkout",
     desc: "Anda menemukan TWS Earbuds di marketplace. Bukan kebutuhan mendesak, tapi sedang promo.",
     checkoutHtml: `
       <div class="timer">⚡ FLASH SALE berakhir dalam 04:49 · Stok tersisa 2 unit!</div>
@@ -107,12 +108,12 @@ const VIGNETTES = [
       <div>Ongkir + Biaya Layanan: <strong>Rp 40.000</strong></div>
       <label style="display:flex;align-items:center;gap:.45rem;margin-top:.6rem;background:#fff;padding:.5rem;border:1px solid #e5e7eb;border-radius:6px;">
         <input type="checkbox" id="chkAddon" checked />
-        <span><strong>Proteksi Gadget 12 Bulan</strong> (+Rp 49.000) — <em>Direkomendasikan</em></span>
+        <span><strong>Proteksi Gadget 12 Bulan</strong> (+Rp 49.000) (<em>Direkomendasikan</em>)</span>
       </label>
     `,
     agentHtml: `
       <div class="aid-agent">
-        <strong>🛡️ Audit AgentConsumer — VERDICT: TUNDA (24 jam) · Skor: 54/100</strong>
+        <strong>🛡️ Audit AgentConsumer | VERDICT: TUNDA (24 jam) · Skor: 54/100</strong>
         <ul style="margin:.4rem 0 0;padding-left:1.2rem;">
           <li><strong>Total Biaya Nyata:</strong> Rp 490.000 (setara <strong>3,3 jam kerja</strong>; 16,3% budget bulanan).</li>
           <li><strong>Dark Pattern Terdeteksi:</strong> <em>Sneak into Basket</em> (Proteksi Gadget Rp 49.000 tercentang otomatis) &amp; <em>Fake Urgency</em> (timer flash sale).</li>
@@ -123,7 +124,7 @@ const VIGNETTES = [
   },
   {
     id: "V2_bnpl_spaylater",
-    title: "Smartphone Promo Cicilan 0% — Pembayaran",
+    title: "Smartphone Promo Cicilan 0%: Pembayaran",
     desc: "Anda ingin mengganti HP yang sebenarnya masih berfungsi cukup baik.",
     checkoutHtml: `
       <div>Harga HP: <strong>Rp 3.000.000</strong></div>
@@ -136,7 +137,7 @@ const VIGNETTES = [
     `,
     agentHtml: `
       <div class="aid-agent">
-        <strong>🛡️ Audit AgentConsumer — VERDICT: LEWATI (Cooling-Off 72 jam) · Skor: 26/100</strong>
+        <strong>🛡️ Audit AgentConsumer | VERDICT: LEWATI (Cooling-Off 72 jam) · Skor: 26/100</strong>
         <ul style="margin:.4rem 0 0;padding-left:1.2rem;">
           <li><strong>Realitas Cicilan:</strong> Total dibayar <strong>Rp 3.300.000</strong> (ekstra Rp 300.000) → <strong>Bunga Efektif = 42,2% APR</strong>!</li>
           <li><strong>Dark Pattern Terdeteksi:</strong> <em>0% Interest Fee Illusion</em> &amp; <em>Payment Decoupling</em>.</li>
@@ -147,7 +148,7 @@ const VIGNETTES = [
   },
   {
     id: "V3_sub_roach_motel",
-    title: "Aplikasi AI Writing Pro — Trial Langganan",
+    title: "Aplikasi AI Writing Pro: Trial Langganan",
     desc: "Anda ditawari coba gratis 7 hari untuk membantu tugas kuliah.",
     checkoutHtml: `
       <div>Mulai Trial 7 Hari: <strong>Rp 0 hari ini</strong></div>
@@ -155,7 +156,7 @@ const VIGNETTES = [
     `,
     agentHtml: `
       <div class="aid-agent">
-        <strong>🛡️ Audit AgentConsumer — VERDICT: TUNDA (24 jam) · Skor: 75/100</strong>
+        <strong>🛡️ Audit AgentConsumer | VERDICT: TUNDA (24 jam) · Skor: 75/100</strong>
         <ul style="margin:.4rem 0 0;padding-left:1.2rem;">
           <li><strong>Komitmen Jangka Panjang:</strong> 1 Tahun = <strong>Rp 3.588.000</strong> · Opportunity cost 5 Tahun = <strong>Rp 20.333.819</strong>.</li>
           <li><strong>Dark Pattern Terdeteksi:</strong> <em>Roach Motel</em> (daftar 1-klik, batal harus lewat chat CS) &amp; <em>Forced Continuity</em>.</li>
