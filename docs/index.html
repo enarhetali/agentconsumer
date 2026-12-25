@@ -92,6 +92,17 @@
     <button class="preset-btn" onclick="loadPreset('clean')" id="pClean">✅ Belanja Rasional</button>
   </div>
 
+  <div class="card" style="margin-bottom:1rem;">
+    <h2 id="hPaste">⚡ Tempel Teks dari Shopee / Tokopedia (Isi Otomatis, Gratis)</h2>
+    <div class="field" style="margin-bottom:.4rem;">
+      <textarea id="rawPaste" rows="3" placeholder="Salin (Ctrl+A / Copy) teks halaman produk atau checkout Shopee/Tokopedia lalu tempel di sini..." style="width:100%;padding:.55rem .65rem;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.86rem;"></textarea>
+    </div>
+    <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;">
+      <button class="lang-btn" onclick="parseRawText()" id="btnParse" style="background:var(--accent);color:#fff;border-color:var(--accent);">✨ Deteksi Otomatis</button>
+      <span id="parseStatus" style="font-size:.82rem;color:var(--muted);"></span>
+    </div>
+  </div>
+
   <div class="layout">
     <div>
       <div class="card">
@@ -215,6 +226,8 @@ const I18N = {
   id: {
     subtitle: "Co-pilot Keputusan Belanja Rasional & Detektor Dark Pattern",
     langBtn: "🇬🇧 English",
+    hPaste: "⚡ Tempel Teks dari Shopee / Tokopedia (Isi Otomatis, Gratis)",
+    btnParse: "✨ Deteksi Otomatis",
     hItem: "1. Detail Barang / Penawaran",
     lName: "Nama Produk / Penawaran",
     lPrice: "Harga Tercantum (Rp)",
@@ -250,6 +263,8 @@ const I18N = {
   en: {
     subtitle: "Rational Consumer Decision Co-Pilot & Dark Pattern Detector",
     langBtn: "🇮🇩 Bahasa Indonesia",
+    hPaste: "⚡ Paste Product / Checkout Text (Free Auto-Fill)",
+    btnParse: "✨ Auto-Detect",
     hItem: "1. Product / Offer Details",
     lName: "Product / Offer Name",
     lPrice: "Listed Price (Rp)",
@@ -291,11 +306,69 @@ function fmtRp(n) {
 function toggleLang() {
   lang = lang === "id" ? "en" : "id";
   const t = I18N[lang];
-  for (const k of ["subtitle","hItem","lName","lPrice","lFees","lPrechecked","lAlt","lNeed","lUses","hDp","lUrg","lVoucher","lWarranty","lBnplToggle","lTenor","lInstallment","lAdminFee","lSubToggle","lRoach","hProf","lWage","lBudget","lCool","hMetrics","mTcoLbl","mHoursLbl","mBudgetLbl","mExtraLbl","hRadar","hActions"]) {
+  for (const k of ["subtitle","hPaste","btnParse","hItem","lName","lPrice","lFees","lPrechecked","lAlt","lNeed","lUses","hDp","lUrg","lVoucher","lWarranty","lBnplToggle","lTenor","lInstallment","lAdminFee","lSubToggle","lRoach","hProf","lWage","lBudget","lCool","hMetrics","mTcoLbl","mHoursLbl","mBudgetLbl","mExtraLbl","hRadar","hActions"]) {
     document.getElementById(k).textContent = t[k];
   }
   document.getElementById("langToggle").textContent = t.langBtn;
   compute();
+}
+
+function parseIdrNumber(str) {
+  const digits = str.replace(/[^\d]/g, "");
+  return digits ? Number(digits) : 0;
+}
+
+function parseRawText() {
+  const raw = document.getElementById("rawPaste").value.trim();
+  const status = document.getElementById("parseStatus");
+  if (!raw) {
+    status.textContent = lang === "id" ? "Tempel teks dulu di kotak di atas." : "Paste some text above first.";
+    return;
+  }
+
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 3);
+  const titleLine = lines.find(l => !/^rp\s*\d/i.test(l) && !/^(shopee|tokopedia|beranda|pencarian|star\+|mall)/i.test(l)) || lines[0];
+  if (titleLine) document.getElementById("itemName").value = titleLine.slice(0, 80);
+
+  // Extract main price (largest Rp amount >= 10000, or first Rp amount)
+  const rpMatches = [...raw.matchAll(/rp\s*([\d.,]+)/gi)].map(m => parseIdrNumber(m[1])).filter(n => n > 0);
+  if (rpMatches.length) {
+    const big = rpMatches.filter(n => n >= 10000);
+    const mainPrice = big.length ? Math.max(...big) : rpMatches[0];
+    document.getElementById("price").value = mainPrice;
+  }
+
+  // Extract shipping + service fees
+  let extraFees = 0;
+  for (const pat of [/(?:ongkos kirim|ongkir|shipping)[^\d\r\n]{0,20}(?:rp\s*)?([\d.,]+)/gi, /(?:biaya layanan|biaya aplikasi|biaya penanganan|service fee)[^\d\r\n]{0,20}(?:rp\s*)?([\d.,]+)/gi]) {
+    for (const m of raw.matchAll(pat)) extraFees += parseIdrNumber(m[1]);
+  }
+  document.getElementById("fees").value = extraFees;
+
+  // Extract Proteksi Gadget / Insurance
+  let proteksi = 0;
+  for (const m of raw.matchAll(/(?:proteksi gadget|proteksi kerusakan|asuransi pengiriman)[^\d\r\n]{0,25}(?:rp\s*)?([\d.,]+)/gi)) {
+    proteksi += parseIdrNumber(m[1]);
+  }
+  document.getElementById("prechecked").value = proteksi;
+
+  // Detect BNPL / Cicilan
+  const cicilan = raw.match(/(\d+)\s*[x×]\s*(?:rp\s*)?([\d.,]+)/i);
+  if (cicilan || /spaylater|paylater|cicilan/i.test(raw)) {
+    document.getElementById("useBnpl").checked = true;
+    if (cicilan) {
+      document.getElementById("bnplTenor").value = Number(cicilan[1]);
+      document.getElementById("bnplAmount").value = parseIdrNumber(cicilan[2]);
+    }
+  }
+
+  // Detect Dark Patterns
+  document.getElementById("dpUrgency").checked = /flash sale|stok tinggal|habis dalam|only \d+ left|pesan sebelum/i.test(raw);
+  document.getElementById("dpVoucher").checked = /dengan voucher|voucher toko|potongan rp/i.test(raw);
+  document.getElementById("dpWarranty").checked = /garansi toko|promo 3 bulan|1 tahun|star\+/i.test(raw) && !/garansi resmi/i.test(raw);
+
+  toggleBoxes();
+  status.textContent = lang === "id" ? "Berhasil diisi otomatis! Silakan cek angka di bawah." : "Auto-filled! Please verify the numbers below.";
 }
 
 function toggleBoxes() {
