@@ -21,3 +21,6 @@ Translate financial and UI findings into **System 2 cognitive forcing functions*
 ## Usage with `agentconsumer`
 Pass `--frame` to `run_audit.py audit` (`full`, `work_hours`, `opportunity_cost`, or `dark_patterns`) to emphasize the target psychological debiasing frame in the output.
 When speaking **Bahasa Indonesia**, translate the frame naturally (e.g., *"Harga ini setara X jam kerja kamu"*, *"Tahan dulu 72 jam sebelum checkout"*, *"Matikan centang Proteksi Gadget untuk langsung hemat Rp X"*).
+
+## Empirical Grounding
+Grounded in Gray et al. (2018, 2024), Mathur et al. (2019, 2021), Luguri & Strahilevitz (2021), Bongard-Blanchy et al. (2021) (awareness alone does not prevent manipulation), and Buçinca et al. (2021) (cognitive forcing functions reduce System 1 overreliance). See `literature/02_dark_patterns_literature_matrix.md` for full DOIs.
