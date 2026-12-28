@@ -1,236 +1,676 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>AgentConsumer: Audit Belanja Rasional &amp; Dark Pattern</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f4f6f9;
-      --card: #ffffff;
-      --text: #111827;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --accent: #2563eb;
+      --bg-page: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-subtle: #e2e8f0;
+      --accent: #0f766e;
+      --accent-hover: #0d5c56;
+      --accent-soft: #ccfbf1;
+      --accent-soft-text: #115e59;
+      --brand-pill: #0f172a;
+      --brand-pill-text: #ffffff;
       --buy-fg: #15803d; --buy-bg: #dcfce7;
-      --wait-fg: #b45309; --wait-bg: #fef3c7;
-      --skip-fg: #b91c1c; --skip-bg: #fee2e2;
+      --wait-fg: #92400e; --wait-bg: #fef3c7;
+      --skip-fg: #991b1b; --skip-bg: #fee2e2;
+      --alert-bg: #fffbeb; --alert-border: #fde68a; --alert-fg: #78350f;
+      --focus-ring: #2563eb;
+      --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06);
     }
-    * { box-sizing: border-box; }
-    button, select, input[type="checkbox"], input[type="radio"], label[for] { cursor: pointer; }
+
+    html[data-theme="dark"] {
+      --bg-page: #0b1120;
+      --bg-surface: #131c31;
+      --bg-elevated: #1b2640;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --border-subtle: #283552;
+      --accent: #14b8a6;
+      --accent-hover: #2dd4bf;
+      --accent-soft: #134e4a;
+      --accent-soft-text: #99f6e4;
+      --brand-pill: #14b8a6;
+      --brand-pill-text: #042f2e;
+      --buy-fg: #86efac; --buy-bg: #14532d;
+      --wait-fg: #fde68a; --wait-bg: #78350f;
+      --skip-fg: #fca5a5; --skip-bg: #7f1d1d;
+      --alert-bg: #292011; --alert-border: #78350f; --alert-fg: #fde68a;
+      --focus-ring: #60a5fa;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
     }
-    .container { max-width: 920px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
-    .topbar {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem;
-      margin-bottom: 1rem;
+
+    a[href], button, select, input[type="checkbox"], input[type="radio"], label[for] {
+      cursor: pointer;
     }
-    .brand h1 { margin: 0; font-size: 1.35rem; }
-    .brand p { margin: .15rem 0 0; font-size: .88rem; color: var(--muted); }
-    .lang-btn {
-      border: 1px solid var(--border); background: var(--card); padding: .45rem .8rem;
-      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: .85rem;
+
+    :focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
     }
-    .presets { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
-    .preset-btn {
-      border: 1px solid var(--border); background: var(--card); padding: .4rem .75rem;
-      border-radius: 999px; font-size: .8rem; cursor: pointer; color: #374151;
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1.25rem 1rem 3.5rem;
     }
-    .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
-    .layout { display: grid; grid-template-columns: 1.05fr .95fr; gap: 1rem; align-items: start; }
-    @media (max-width: 780px) { .layout { grid-template-columns: 1fr; } }
+
+    /* Topbar */
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .brand p {
+      margin: 0.2rem 0 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      min-height: 44px;
+      padding: 0.5rem 0.95rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn:hover { border-color: var(--accent); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    html[data-theme="dark"] .btn-primary {
+      color: #042f2e;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    /* Main Tabs */
+    nav.main-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      padding: 0.55rem 1.05rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--brand-pill);
+      border-color: var(--brand-pill);
+      color: var(--brand-pill-text);
+    }
+
+    .tab-panel { margin-top: 1.25rem; }
+    .hidden { display: none !important; }
+
+    /* Cards & Grids */
     .card {
-      background: var(--card); border-radius: 12px; padding: 1.15rem;
-      box-shadow: 0 1px 3px rgba(0,0,0,.06); border: 1px solid var(--border);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 1.25rem;
+      box-shadow: var(--shadow-sm);
       margin-bottom: 1rem;
     }
-    .card h2 { margin: 0 0 .8rem; font-size: 1rem; }
-    .field { margin-bottom: .75rem; }
-    .field label { display: block; font-size: .82rem; font-weight: 600; margin-bottom: .25rem; color: #374151; }
-    .field input[type="text"], .field input[type="number"] {
-      width: 100%; padding: .55rem .65rem; border: 1px solid var(--border); border-radius: 8px;
-      font-size: .92rem;
+
+    .card h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
     }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
-    .check-row { display: flex; align-items: flex-start; gap: .5rem; margin-bottom: .45rem; font-size: .86rem; }
-    .check-row input { margin-top: .22rem; }
-    .toggle-box { background: #f9fafb; border: 1px solid var(--border); border-radius: 8px; padding: .75rem; margin-bottom: .75rem; }
-    .verdict-card { text-align: center; padding: 1.25rem; }
+
+    .intro-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+
+    @media (max-width: 900px) {
+      .intro-grid, .glossary-grid { grid-template-columns: 1fr; }
+    }
+
+    .intro-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.9rem;
+    }
+
+    .intro-card h3 {
+      margin: 0 0 0.4rem;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .intro-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .glossary-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.95rem;
+    }
+
+    .glossary-item .tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent-soft-text);
+      margin-bottom: 0.45rem;
+    }
+
+    .glossary-item h4 { margin: 0 0 0.25rem; font-size: 0.95rem; }
+    .glossary-item p { margin: 0; font-size: 0.84rem; color: var(--text-muted); }
+
+    /* Auditor Layout */
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .preset-btn {
+      min-height: 44px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      padding: 0.45rem 0.9rem;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 1.15rem;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+
+    .results-col { position: sticky; top: 1rem; }
+    @media (max-width: 820px) { .results-col { position: static; } }
+
+    .field { margin-bottom: 0.8rem; }
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+      color: var(--text-muted);
+    }
+
+    .field input[type="text"],
+    .field input[type="number"],
+    textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+
+    .field input[type="number"] {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media (max-width: 520px) { .row2 { grid-template-columns: 1fr; } }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      min-height: 36px;
+      margin-bottom: 0.35rem;
+      font-size: 0.88rem;
+    }
+
+    .check-row input { width: 18px; height: 18px; margin-top: 0.15rem; flex-shrink: 0; }
+
+    .toggle-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.85rem;
+      margin-top: 0.75rem;
+    }
+
+    .verdict-card {
+      text-align: center;
+      padding: 1.35rem;
+      box-shadow: var(--shadow-md);
+    }
+
     .verdict-pill {
-      display: inline-block; padding: .45rem 1.2rem; border-radius: 999px;
-      font-weight: 800; font-size: 1.1rem; letter-spacing: .03em;
+      display: inline-block;
+      padding: 0.5rem 1.35rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: 0.03em;
     }
-    .score-line { margin-top: .5rem; font-size: .9rem; color: var(--muted); }
-    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; margin-bottom: 1rem; }
-    .metric { background: #f9fafb; border: 1px solid var(--border); border-radius: 10px; padding: .75rem; }
-    .metric .lbl { font-size: .75rem; color: var(--muted); }
-    .metric .val { font-size: 1.05rem; font-weight: 700; margin-top: .15rem; }
-    ul, ol { margin: .4rem 0 0; padding-left: 1.2rem; font-size: .88rem; }
-    li { margin-bottom: .35rem; }
-    .footer { text-align: center; font-size: .8rem; color: var(--muted); margin-top: 1.5rem; }
-    .footer a { color: var(--accent); text-decoration: none; }
+
+    .score-line {
+      margin-top: 0.6rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.7rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .metric {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.8rem;
+    }
+
+    .metric .lbl { font-size: 0.76rem; color: var(--text-muted); font-weight: 600; }
+    .metric .val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 0.2rem;
+    }
+
+    .finance-alert {
+      font-size: 0.86rem;
+      padding: 0.75rem;
+      background: var(--alert-bg);
+      border: 1px solid var(--alert-border);
+      color: var(--alert-fg);
+      border-radius: 10px;
+      display: none;
+    }
+
+    ul, ol { margin: 0.4rem 0 0; padding-left: 1.25rem; font-size: 0.89rem; }
+    li { margin-bottom: 0.4rem; }
+
+    footer.site-footer {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    footer.site-footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
   </style>
 </head>
 <body>
 <div class="container">
-  <div class="topbar">
+  <header class="topbar">
     <div class="brand">
       <h1>AgentConsumer</h1>
       <p id="subtitle">Co-pilot Keputusan Belanja Rasional &amp; Detektor Dark Pattern</p>
     </div>
-    <div style="display:flex;gap:.5rem;align-items:center;">
-      <a class="lang-btn" href="experiment.html" style="text-decoration:none;color:var(--accent);border-color:var(--accent);">🧪 Experiment Lab</a>
-      <button class="lang-btn" id="langToggle" onclick="toggleLang()">🇬🇧 English</button>
+    <div class="topbar-actions">
+      <a class="btn" href="experiment.html" id="btnExpLink">🧪 Experiment Lab</a>
+      <button type="button" class="btn" id="themeToggle" onclick="toggleTheme()">🌙 Dark</button>
+      <button type="button" class="btn" id="langToggle" onclick="toggleLang()">🇬🇧 English</button>
     </div>
-  </div>
+  </header>
 
-  <div class="presets">
-    <button class="preset-btn" onclick="loadPreset('shopee')" id="pShopee">🛍️ Flash Sale + Proteksi</button>
-    <button class="preset-btn" onclick="loadPreset('bnpl')" id="pBnpl">💳 Cicilan "0%" SPayLater</button>
-    <button class="preset-btn" onclick="loadPreset('sub')" id="pSub">🔁 Langganan Trial</button>
-    <button class="preset-btn" onclick="loadPreset('clean')" id="pClean">✅ Belanja Rasional</button>
-  </div>
+  <nav class="main-tabs" role="tablist" aria-label="Navigasi Utama">
+    <button id="tab-intro" type="button" role="tab" class="tab-btn" aria-selected="true" aria-controls="panel-intro" onclick="switchTab('intro')">Mulai di Sini</button>
+    <button id="tab-audit" type="button" role="tab" class="tab-btn" aria-selected="false" aria-controls="panel-audit" onclick="switchTab('audit')">1. Audit &amp; Kalkulator</button>
+    <button id="tab-guide" type="button" role="tab" class="tab-btn" aria-selected="false" aria-controls="panel-guide" onclick="switchTab('guide')">2. Kamus Dark Pattern</button>
+  </nav>
 
-  <div class="card" style="margin-bottom:1rem;">
-    <h2 id="hPaste">⚡ Tempel Teks dari Shopee / Tokopedia (Isi Otomatis, Gratis)</h2>
-    <div class="field" style="margin-bottom:.4rem;">
-      <textarea id="rawPaste" rows="3" placeholder="Salin (Ctrl+A / Copy) teks halaman produk atau checkout Shopee/Tokopedia lalu tempel di sini..." style="width:100%;padding:.55rem .65rem;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.86rem;"></textarea>
-    </div>
-    <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;">
-      <button class="lang-btn" onclick="parseRawText()" id="btnParse" style="background:var(--accent);color:#fff;border-color:var(--accent);">✨ Deteksi Otomatis</button>
-      <span id="parseStatus" style="font-size:.82rem;color:var(--muted);"></span>
-    </div>
-  </div>
-
-  <div class="layout">
-    <div>
+  <main>
+    <!-- TAB 0: START HERE -->
+    <section id="panel-intro" class="tab-panel" role="tabpanel" aria-labelledby="tab-intro">
       <div class="card">
-        <h2 id="hItem">1. Detail Barang / Penawaran</h2>
-        <div class="field">
-          <label id="lName">Nama Produk / Penawaran</label>
-          <input type="text" id="itemName" value="TWS Earbuds Flash Sale" oninput="compute()" />
-        </div>
-        <div class="row2">
-          <div class="field">
-            <label id="lPrice">Harga Tercantum (Rp)</label>
-            <input type="number" id="price" value="450000" min="0" oninput="compute()" />
-          </div>
-          <div class="field">
-            <label id="lFees">Ongkir + Biaya Layanan (Rp)</label>
-            <input type="number" id="fees" value="40000" min="0" oninput="compute()" />
-          </div>
-        </div>
-        <div class="row2">
-          <div class="field">
-            <label id="lPrechecked">Add-on Tercentang Otomatis (Rp)</label>
-            <input type="number" id="prechecked" value="49000" min="0" oninput="compute()" />
-          </div>
-          <div class="field">
-            <label id="lAlt">Harga Alternatif Termurah (Rp, opsional)</label>
-            <input type="number" id="altPrice" value="320000" min="0" oninput="compute()" />
-          </div>
-        </div>
-        <div class="row2">
-          <div class="field">
-            <label id="lNeed">Seberapa Butuh? (1=Impulsif, 10=Wajib)</label>
-            <input type="number" id="needScore" value="4" min="1" max="10" oninput="compute()" />
-          </div>
-          <div class="field">
-            <label id="lUses">Perkiraan Dipakai (kali)</label>
-            <input type="number" id="expectedUses" value="50" min="1" oninput="compute()" />
-          </div>
-        </div>
+        <h2 id="introTitle">Selamat Datang di AgentConsumer</h2>
+        <p id="introDesc" style="margin:0;color:var(--text-muted);font-size:0.95rem;">
+          AgentConsumer membantu Anda mengambil keputusan belanja yang rasional sebelum checkout. Hitung biaya total sebenarnya (termasuk ongkir, biaya layanan, dan bunga efektif cicilan SPayLater), deteksi dark pattern di marketplace, dan ukur harga barang terhadap jam kerja Anda.
+        </p>
       </div>
 
       <div class="card">
-        <h2 id="hDp">2. Cek Dark Pattern &amp; Cicilan</h2>
-        <div class="check-row"><input type="checkbox" id="dpUrgency" checked onchange="compute()" /><label for="dpUrgency" id="lUrg">Timer hitung mundur / "Stok tinggal sedikit!"</label></div>
-        <div class="check-row"><input type="checkbox" id="dpVoucher" onchange="compute()" /><label for="dpVoucher" id="lVoucher">Harga bertuliskan "Dengan Voucher" / diskon besar</label></div>
-        <div class="check-row"><input type="checkbox" id="dpWarranty" onchange="compute()" /><label for="dpWarranty" id="lWarranty">Toko non-Official / Garansi toko 3–12 bulan (bukan resmi)</label></div>
-
-        <div class="toggle-box" style="margin-top:.75rem;">
-          <div class="check-row" style="margin-bottom:.4rem;">
-            <input type="checkbox" id="useBnpl" onchange="toggleBoxes()" />
-            <label for="useBnpl"><strong id="lBnplToggle">Pakai Cicilan / SPayLater / PayLater</strong></label>
-          </div>
-          <div id="bnplBox" style="display:none;">
-            <div class="row2">
-              <div class="field"><label id="lTenor">Tenor (bulan)</label><input type="number" id="bnplTenor" value="6" min="1" oninput="compute()" /></div>
-              <div class="field"><label id="lInstallment">Cicilan / bulan (Rp)</label><input type="number" id="bnplAmount" value="525000" min="0" oninput="compute()" /></div>
+        <h2 id="pathsTitle">Pilih Cara Mulai yang Paling Cocok</h2>
+        <div class="intro-grid">
+          <div class="intro-card">
+            <div>
+              <h3 id="p1Title">1. Tempel Teks Shopee / Tokopedia</h3>
+              <p id="p1Desc">Salin teks halaman produk atau checkout dari browser/HP, tempel ke kotak deteksi otomatis, dan biarkan kalkulator mengisi harga, proteksi, dan cicilan secara instan.</p>
             </div>
-            <div class="field" style="margin-bottom:0;"><label id="lAdminFee">Biaya Admin Awal (Rp)</label><input type="number" id="bnplFee" value="150000" min="0" oninput="compute()" /></div>
+            <button type="button" class="btn btn-primary" id="p1Btn" onclick="openAuditFocusPaste()">Buka Deteksi Otomatis</button>
+          </div>
+
+          <div class="intro-card">
+            <div>
+              <h3 id="p2Title">2. Cek Manual atau Contoh Kasus</h3>
+              <p id="p2Desc">Uji skenario umum seperti Flash Sale dengan Proteksi Gadget, cicilan "0%" dengan biaya admin, atau langganan trial yang sulit dibatalkan.</p>
+            </div>
+            <button type="button" class="btn" id="p2Btn" onclick="switchTab('audit')">Buka Kalkulator Audit</button>
+          </div>
+
+          <div class="intro-card">
+            <div>
+              <h3 id="p3Title">3. Lab Eksperimen Psikologi (RCT)</h3>
+              <p id="p3Desc">Ikuti simulasi 3 skenario belanja online (Control vs. Generic Warning vs. AgentConsumer) dan unduh data CSV siap analisis untuk SPSS, JASP, atau R.</p>
+            </div>
+            <a class="btn" id="p3Btn" href="experiment.html">Buka Experiment Lab</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="glossaryTitle">Kenali 6 Jebakan Psikologis Paling Sering Muncul</h2>
+        <div class="glossary-grid" id="glossaryGrid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 1: AUDITOR & CALCULATOR -->
+    <section id="panel-audit" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-audit">
+      <div class="presets">
+        <button type="button" class="preset-btn" onclick="loadPreset('shopee')" id="pShopee">🛍️ Flash Sale + Proteksi</button>
+        <button type="button" class="preset-btn" onclick="loadPreset('bnpl')" id="pBnpl">💳 Cicilan "0%" SPayLater</button>
+        <button type="button" class="preset-btn" onclick="loadPreset('sub')" id="pSub">🔁 Langganan Trial</button>
+        <button type="button" class="preset-btn" onclick="loadPreset('clean')" id="pClean">✅ Belanja Rasional</button>
+      </div>
+
+      <div class="card">
+        <h2 id="hPaste">⚡ Tempel Teks dari Shopee / Tokopedia (Isi Otomatis, Gratis)</h2>
+        <div class="field" style="margin-bottom:0.55rem;">
+          <label for="rawPaste" id="lPaste">Salin teks halaman produk atau checkout lalu tempel di sini</label>
+          <textarea id="rawPaste" rows="3" placeholder="Contoh: Lenovo ThinkPad... Rp 36.499.000 Dengan Voucher... Proteksi Gadget Rp 49.000..."></textarea>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" onclick="parseRawText()" id="btnParse">✨ Deteksi Otomatis</button>
+          <span id="parseStatus" style="font-size:0.84rem;color:var(--text-muted);"></span>
+        </div>
+      </div>
+
+      <div class="layout">
+        <div>
+          <div class="card">
+            <h2 id="hItem">1. Detail Barang / Penawaran</h2>
+            <div class="field">
+              <label for="itemName" id="lName">Nama Produk / Penawaran</label>
+              <input type="text" id="itemName" value="TWS Earbuds Flash Sale" oninput="compute()" />
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="price" id="lPrice">Harga Tercantum (Rp)</label>
+                <input type="number" id="price" value="450000" min="0" oninput="compute()" />
+              </div>
+              <div class="field">
+                <label for="fees" id="lFees">Ongkir + Biaya Layanan (Rp)</label>
+                <input type="number" id="fees" value="40000" min="0" oninput="compute()" />
+              </div>
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="prechecked" id="lPrechecked">Add-on Tercentang Otomatis (Rp)</label>
+                <input type="number" id="prechecked" value="49000" min="0" oninput="compute()" />
+              </div>
+              <div class="field">
+                <label for="altPrice" id="lAlt">Harga Alternatif Termurah (Rp, opsional)</label>
+                <input type="number" id="altPrice" value="320000" min="0" oninput="compute()" />
+              </div>
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="needScore" id="lNeed">Seberapa Butuh? (1=Impulsif, 10=Wajib)</label>
+                <input type="number" id="needScore" value="4" min="1" max="10" oninput="compute()" />
+              </div>
+              <div class="field">
+                <label for="expectedUses" id="lUses">Perkiraan Dipakai (kali)</label>
+                <input type="number" id="expectedUses" value="50" min="1" oninput="compute()" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 id="hDp">2. Cek Dark Pattern &amp; Cicilan</h2>
+            <div class="check-row"><input type="checkbox" id="dpUrgency" checked onchange="compute()" /><label for="dpUrgency" id="lUrg">Timer hitung mundur / "Stok tinggal sedikit!"</label></div>
+            <div class="check-row"><input type="checkbox" id="dpVoucher" onchange="compute()" /><label for="dpVoucher" id="lVoucher">Harga bertuliskan "Dengan Voucher" / diskon besar</label></div>
+            <div class="check-row"><input type="checkbox" id="dpWarranty" onchange="compute()" /><label for="dpWarranty" id="lWarranty">Toko non-Official / Garansi toko 3–12 bulan (bukan resmi)</label></div>
+
+            <div class="toggle-box">
+              <div class="check-row" style="margin-bottom:0.4rem;">
+                <input type="checkbox" id="useBnpl" onchange="toggleBoxes()" />
+                <label for="useBnpl"><strong id="lBnplToggle">Pakai Cicilan / SPayLater / PayLater</strong></label>
+              </div>
+              <div id="bnplBox" style="display:none;">
+                <div class="row2">
+                  <div class="field"><label for="bnplTenor" id="lTenor">Tenor (bulan)</label><input type="number" id="bnplTenor" value="6" min="1" oninput="compute()" /></div>
+                  <div class="field"><label for="bnplAmount" id="lInstallment">Cicilan / bulan (Rp)</label><input type="number" id="bnplAmount" value="525000" min="0" oninput="compute()" /></div>
+                </div>
+                <div class="field" style="margin-bottom:0;"><label for="bnplFee" id="lAdminFee">Biaya Admin Awal (Rp)</label><input type="number" id="bnplFee" value="150000" min="0" oninput="compute()" /></div>
+              </div>
+            </div>
+
+            <div class="toggle-box">
+              <div class="check-row" style="margin-bottom:0.4rem;">
+                <input type="checkbox" id="useSub" onchange="toggleBoxes()" />
+                <label for="useSub"><strong id="lSubToggle">Ini Langganan Bulanan (Subscription)</strong></label>
+              </div>
+              <div id="subBox" style="display:none;">
+                <div class="check-row" style="margin-bottom:0;"><input type="checkbox" id="dpRoach" onchange="compute()" /><label for="dpRoach" id="lRoach">Sulit dibatalkan (harus chat CS / telepon)</label></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 id="hProf">3. Profil Finansial Kamu (untuk kalibrasi)</h2>
+            <div class="row2">
+              <div class="field"><label for="wage" id="lWage">Gaji Bersih / Jam (Rp)</label><input type="number" id="wage" value="150000" min="1000" oninput="compute()" /></div>
+              <div class="field"><label for="budget" id="lBudget">Budget Jajan / Bulan (Rp)</label><input type="number" id="budget" value="3000000" min="1000" oninput="compute()" /></div>
+            </div>
+            <div class="field" style="margin-bottom:0;"><label for="coolThresh" id="lCool">Batas Wajib Tunggu / Cooling-Off (Rp)</label><input type="number" id="coolThresh" value="500000" min="0" oninput="compute()" /></div>
           </div>
         </div>
 
-        <div class="toggle-box">
-          <div class="check-row" style="margin-bottom:.4rem;">
-            <input type="checkbox" id="useSub" onchange="toggleBoxes()" />
-            <label for="useSub"><strong id="lSubToggle">Ini Langganan Bulanan (Subscription)</strong></label>
+        <div class="results-col">
+          <div class="card verdict-card">
+            <div id="verdictPill" class="verdict-pill">TUNDA</div>
+            <div class="score-line" id="scoreLine">Skor Rasionalitas: 54/100 · Risiko Manipulasi: TINGGI</div>
           </div>
-          <div id="subBox" style="display:none;">
-            <div class="check-row"><input type="checkbox" id="dpRoach" onchange="compute()" /><label for="dpRoach" id="lRoach">Sulit dibatalkan (harus chat CS / telepon)</label></div>
+
+          <div class="card">
+            <h2 id="hMetrics">Ringkasan Biaya Nyata</h2>
+            <div class="metrics">
+              <div class="metric"><div class="lbl" id="mTcoLbl">Total Biaya Sebenarnya</div><div class="val" id="mTco">-</div></div>
+              <div class="metric"><div class="lbl" id="mHoursLbl">Setara Jam Kerja</div><div class="val" id="mHours">-</div></div>
+              <div class="metric"><div class="lbl" id="mBudgetLbl">Dampak Budget Bulanan</div><div class="val" id="mBudget">-</div></div>
+              <div class="metric"><div class="lbl" id="mExtraLbl">Biaya per Pemakaian</div><div class="val" id="mExtra">-</div></div>
+            </div>
+            <div id="financeAlert" class="finance-alert"></div>
+          </div>
+
+          <div class="card">
+            <h2 id="hRadar">Radar Dark Pattern &amp; Bias Kognitif</h2>
+            <ul id="radarList"></ul>
+          </div>
+
+          <div class="card">
+            <h2 id="hActions">Langkah Konkret</h2>
+            <ol id="actionList"></ol>
           </div>
         </div>
       </div>
+    </section>
 
+    <!-- TAB 2: DARK PATTERN GUIDE -->
+    <section id="panel-guide" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-guide">
       <div class="card">
-        <h2 id="hProf">3. Profil Finansial Kamu (untuk kalibrasi)</h2>
-        <div class="row2">
-          <div class="field"><label id="lWage">Gaji Bersih / Jam (Rp)</label><input type="number" id="wage" value="150000" min="1000" oninput="compute()" /></div>
-          <div class="field"><label id="lBudget">Budget Jajan / Bulan (Rp)</label><input type="number" id="budget" value="3000000" min="1000" oninput="compute()" /></div>
-        </div>
-        <div class="field" style="margin-bottom:0;"><label id="lCool">Batas Wajib Tunggu / Cooling-Off (Rp)</label><input type="number" id="coolThresh" value="500000" min="0" oninput="compute()" /></div>
+        <h2 id="guideTitle">Referensi Ilmiah &amp; Taksonomi Dark Pattern</h2>
+        <p id="guideDesc" style="margin:0 0 1rem;color:var(--text-muted);font-size:0.92rem;">
+          Daftar di bawah ini merangkum pola manipulasi antarmuka yang paling sering muncul di e-commerce, cicilan digital (BNPL), dan aplikasi berlangganan berdasarkan literatur HCI dan psikologi konsumen (Gray et al., 2018; Mathur et al., 2019; Luguri &amp; Strahilevitz, 2021; Buçinca et al., 2021).
+        </p>
+        <div class="glossary-grid" id="guideGrid"></div>
       </div>
-    </div>
+    </section>
+  </main>
 
-    <div>
-      <div class="card verdict-card">
-        <div id="verdictPill" class="verdict-pill">TUNDA</div>
-        <div class="score-line" id="scoreLine">Skor Rasionalitas: 54/100 · Risiko Manipulasi: TINGGI</div>
-      </div>
-
-      <div class="card">
-        <h2 id="hMetrics">Ringkasan Biaya Nyata</h2>
-        <div class="metrics">
-          <div class="metric"><div class="lbl" id="mTcoLbl">Total Biaya Sebenarnya</div><div class="val" id="mTco">-</div></div>
-          <div class="metric"><div class="lbl" id="mHoursLbl">Setara Jam Kerja</div><div class="val" id="mHours">-</div></div>
-          <div class="metric"><div class="lbl" id="mBudgetLbl">Dampak Budget Bulanan</div><div class="val" id="mBudget">-</div></div>
-          <div class="metric"><div class="lbl" id="mExtraLbl">Biaya per Pemakaian</div><div class="val" id="mExtra">-</div></div>
-        </div>
-        <div id="financeAlert" style="font-size:.86rem; padding:.65rem; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; display:none;"></div>
-      </div>
-
-      <div class="card">
-        <h2 id="hRadar">Radar Dark Pattern &amp; Bias Kognitif</h2>
-        <ul id="radarList"></ul>
-      </div>
-
-      <div class="card">
-        <h2 id="hActions">Langkah Konkret</h2>
-        <ol id="actionList"></ol>
-      </div>
-    </div>
-  </div>
-
-  <div class="footer">
+  <footer class="site-footer">
     Open-source psychology &amp; consumer decision co-pilot ·
     <a href="https://github.com/enarhetali/agentconsumer" target="_blank" rel="noopener">GitHub: enarhetali/agentconsumer</a>
-  </div>
+  </footer>
 </div>
 
 <script>
 let lang = "id";
 
+const GLOSSARY = {
+  id: [
+    { tag: "Default Bias", title: "Sneak into Basket (Proteksi Tercentang)", desc: "Asuransi pengiriman atau Proteksi Gadget dicentang otomatis saat checkout agar pengguna membayar ekstra tanpa sadar." },
+    { tag: "Scarcity Heuristic", title: "Fake Urgency & Flash Sale Timer", desc: "Penghitung waktu mundur atau label 'Stok tinggal 2!' memicu System 1 bertindak terburu-buru sebelum membandingkan harga." },
+    { tag: "Payment Decoupling", title: "Ilusi Cicilan 0% (SPayLater / BNPL)", desc: "Memecah harga besar menjadi cicilan kecil sambil menyembunyikan biaya admin awal yang membuat APR efektif mencapai 30–50%+." },
+    { tag: "Anchoring Bias", title: "Harga Coret & 'Dengan Voucher'", desc: "Menampilkan harga promo dengan batas diskon maksimal atau harga coret tinggi agar harga sebenarnya terasa seperti diskon besar." },
+    { tag: "Friction Bias", title: "Roach Motel (Susah Batal)", desc: "Daftar langganan cukup 1 klik, tetapi pembatalan mengharuskan chat CS di jam kerja atau menelepon." },
+    { tag: "Sunk Cost", title: "Drip Pricing (Biaya Muncul di Akhir)", desc: "Biaya layanan aplikasi, penanganan, dan asuransi baru ditambahkan di halaman pembayaran terakhir." }
+  ],
+  en: [
+    { tag: "Default Bias", title: "Sneak into Basket (Pre-checked Add-ons)", desc: "Shipping insurance or gadget protection is pre-selected at checkout so buyers pay extra by default." },
+    { tag: "Scarcity Heuristic", title: "Fake Urgency & Countdown Timers", desc: "Resetting countdowns or 'Only 2 left!' alerts trigger System 1 urgency before price comparison." },
+    { tag: "Payment Decoupling", title: "0% BNPL Fee Illusion", desc: "Splitting a large purchase into small monthly payments while hiding upfront admin fees that push effective APR to 30–50%+." },
+    { tag: "Anchoring Bias", title: "Strikethrough & Voucher Anchoring", desc: "Displaying a teaser 'With Voucher' price with hidden caps or inflated original prices." },
+    { tag: "Friction Bias", title: "Roach Motel (Hard-to-Cancel)", desc: "One-click subscription signup, while cancellation requires live chat or phone queues." },
+    { tag: "Sunk Cost", title: "Drip Pricing (Late Checkout Fees)", desc: "Mandatory platform, handling, or service fees revealed only on the final payment screen." }
+  ]
+};
+
 const I18N = {
   id: {
     subtitle: "Co-pilot Keputusan Belanja Rasional & Detektor Dark Pattern",
+    btnExpLink: "🧪 Experiment Lab",
     langBtn: "🇬🇧 English",
+    tabIntro: "Mulai di Sini",
+    tabAudit: "1. Audit & Kalkulator",
+    tabGuide: "2. Kamus Dark Pattern",
+    introTitle: "Selamat Datang di AgentConsumer",
+    introDesc: "AgentConsumer membantu Anda mengambil keputusan belanja yang rasional sebelum checkout. Hitung biaya total sebenarnya (termasuk ongkir, biaya layanan, dan bunga efektif cicilan SPayLater), deteksi dark pattern di marketplace, dan ukur harga barang terhadap jam kerja Anda.",
+    pathsTitle: "Pilih Cara Mulai yang Paling Cocok",
+    p1Title: "1. Tempel Teks Shopee / Tokopedia",
+    p1Desc: "Salin teks halaman produk atau checkout dari browser/HP, tempel ke kotak deteksi otomatis, dan biarkan kalkulator mengisi harga, proteksi, dan cicilan secara instan.",
+    p1Btn: "Buka Deteksi Otomatis",
+    p2Title: "2. Cek Manual atau Contoh Kasus",
+    p2Desc: "Uji skenario umum seperti Flash Sale dengan Proteksi Gadget, cicilan \"0%\" dengan biaya admin, atau langganan trial yang sulit dibatalkan.",
+    p2Btn: "Buka Kalkulator Audit",
+    p3Title: "3. Lab Eksperimen Psikologi (RCT)",
+    p3Desc: "Ikuti simulasi 3 skenario belanja online (Control vs. Generic Warning vs. AgentConsumer) dan unduh data CSV siap analisis untuk SPSS, JASP, atau R.",
+    p3Btn: "Buka Experiment Lab",
+    glossaryTitle: "Kenali 6 Jebakan Psikologis Paling Sering Muncul",
+    guideTitle: "Referensi Ilmiah & Taksonomi Dark Pattern",
+    guideDesc: "Daftar di bawah ini merangkum pola manipulasi antarmuka yang paling sering muncul di e-commerce, cicilan digital (BNPL), dan aplikasi berlangganan berdasarkan literatur HCI dan psikologi konsumen (Gray et al., 2018; Mathur et al., 2019; Luguri & Strahilevitz, 2021; Buçinca et al., 2021).",
     hPaste: "⚡ Tempel Teks dari Shopee / Tokopedia (Isi Otomatis, Gratis)",
+    lPaste: "Salin teks halaman produk atau checkout lalu tempel di sini",
     btnParse: "✨ Deteksi Otomatis",
     hItem: "1. Detail Barang / Penawaran",
     lName: "Nama Produk / Penawaran",
@@ -266,8 +706,28 @@ const I18N = {
   },
   en: {
     subtitle: "Rational Consumer Decision Co-Pilot & Dark Pattern Detector",
+    btnExpLink: "🧪 Experiment Lab",
     langBtn: "🇮🇩 Bahasa Indonesia",
+    tabIntro: "Start Here",
+    tabAudit: "1. Auditor & Calculator",
+    tabGuide: "2. Dark Pattern Guide",
+    introTitle: "Welcome to AgentConsumer",
+    introDesc: "AgentConsumer helps you make rational purchase decisions before checkout. Calculate True Total Cost of Ownership (including shipping, service fees, and effective BNPL APR), expose marketplace dark patterns, and translate prices into your own work hours.",
+    pathsTitle: "Choose Your Starting Workflow",
+    p1Title: "1. Paste Marketplace Text",
+    p1Desc: "Copy text from a Shopee or Tokopedia product/checkout page, paste it into the auto-filler, and let the calculator extract prices, add-ons, and installments.",
+    p1Btn: "Open Auto-Filler",
+    p2Title: "2. Manual Audit or Presets",
+    p2Desc: "Test common scenarios like Flash Sale with pre-checked protection, '0%' BNPL with admin fees, or hard-to-cancel subscription trials.",
+    p2Btn: "Open Audit Calculator",
+    p3Title: "3. Psychology Experiment Lab (RCT)",
+    p3Desc: "Run a 3-scenario online shopping simulation (Control vs. Generic Warning vs. AgentConsumer) and export SPSS/JASP/R-ready CSV data.",
+    p3Btn: "Open Experiment Lab",
+    glossaryTitle: "6 Common Psychological Traps to Watch For",
+    guideTitle: "Scientific Reference & Dark Pattern Taxonomy",
+    guideDesc: "This reference summarizes manipulative UI patterns across e-commerce, BNPL, and subscriptions grounded in HCI and consumer psychology literature (Gray et al., 2018; Mathur et al., 2019; Luguri & Strahilevitz, 2021; Buçinca et al., 2021).",
     hPaste: "⚡ Paste Product / Checkout Text (Free Auto-Fill)",
+    lPaste: "Copy text from a product or checkout page and paste it below",
     btnParse: "✨ Auto-Detect",
     hItem: "1. Product / Offer Details",
     lName: "Product / Offer Name",
@@ -307,13 +767,60 @@ function fmtRp(n) {
   return "Rp " + Math.round(n).toLocaleString("id-ID");
 }
 
+function switchTab(tab) {
+  for (const name of ["intro", "audit", "guide"]) {
+    const btn = document.getElementById("tab-" + name);
+    const panel = document.getElementById("panel-" + name);
+    const active = name === tab;
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+    panel.classList.toggle("hidden", !active);
+  }
+}
+
+function openAuditFocusPaste() {
+  switchTab("audit");
+  document.getElementById("rawPaste").focus();
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  html.setAttribute("data-theme", next);
+  document.getElementById("themeToggle").textContent = next === "dark" ? "☀️ Light" : "🌙 Dark";
+}
+
+function renderGlossary() {
+  const cards = GLOSSARY[lang].map(item => `
+    <div class="glossary-item">
+      <span class="tag">${item.tag}</span>
+      <h4>${item.title}</h4>
+      <p>${item.desc}</p>
+    </div>
+  `).join("");
+  document.getElementById("glossaryGrid").innerHTML = cards;
+  document.getElementById("guideGrid").innerHTML = cards;
+}
+
 function toggleLang() {
   lang = lang === "id" ? "en" : "id";
   const t = I18N[lang];
-  for (const k of ["subtitle","hPaste","btnParse","hItem","lName","lPrice","lFees","lPrechecked","lAlt","lNeed","lUses","hDp","lUrg","lVoucher","lWarranty","lBnplToggle","lTenor","lInstallment","lAdminFee","lSubToggle","lRoach","hProf","lWage","lBudget","lCool","hMetrics","mTcoLbl","mHoursLbl","mBudgetLbl","mExtraLbl","hRadar","hActions"]) {
+  document.getElementById("tab-intro").textContent = t.tabIntro;
+  document.getElementById("tab-audit").textContent = t.tabAudit;
+  document.getElementById("tab-guide").textContent = t.tabGuide;
+  document.getElementById("langToggle").textContent = t.langBtn;
+
+  for (const k of [
+    "subtitle","btnExpLink","introTitle","introDesc","pathsTitle",
+    "p1Title","p1Desc","p1Btn","p2Title","p2Desc","p2Btn","p3Title","p3Desc","p3Btn",
+    "glossaryTitle","guideTitle","guideDesc",
+    "hPaste","lPaste","btnParse","hItem","lName","lPrice","lFees","lPrechecked","lAlt",
+    "lNeed","lUses","hDp","lUrg","lVoucher","lWarranty","lBnplToggle","lTenor",
+    "lInstallment","lAdminFee","lSubToggle","lRoach","hProf","lWage","lBudget","lCool",
+    "hMetrics","mTcoLbl","mHoursLbl","mBudgetLbl","mExtraLbl","hRadar","hActions"
+  ]) {
     document.getElementById(k).textContent = t[k];
   }
-  document.getElementById("langToggle").textContent = t.langBtn;
+  renderGlossary();
   compute();
 }
 
@@ -334,29 +841,24 @@ function parseRawText() {
   const titleLine = lines.find(l => !/^rp\s*\d/i.test(l) && !/^(shopee|tokopedia|beranda|pencarian|star\+|mall)/i.test(l)) || lines[0];
   if (titleLine) document.getElementById("itemName").value = titleLine.slice(0, 80);
 
-  // Extract main price (largest Rp amount >= 10000, or first Rp amount)
   const rpMatches = [...raw.matchAll(/rp\s*([\d.,]+)/gi)].map(m => parseIdrNumber(m[1])).filter(n => n > 0);
   if (rpMatches.length) {
     const big = rpMatches.filter(n => n >= 10000);
-    const mainPrice = big.length ? Math.max(...big) : rpMatches[0];
-    document.getElementById("price").value = mainPrice;
+    document.getElementById("price").value = big.length ? Math.max(...big) : rpMatches[0];
   }
 
-  // Extract shipping + service fees
   let extraFees = 0;
   for (const pat of [/(?:ongkos kirim|ongkir|shipping)[^\d\r\n]{0,20}(?:rp\s*)?([\d.,]+)/gi, /(?:biaya layanan|biaya aplikasi|biaya penanganan|service fee)[^\d\r\n]{0,20}(?:rp\s*)?([\d.,]+)/gi]) {
     for (const m of raw.matchAll(pat)) extraFees += parseIdrNumber(m[1]);
   }
   document.getElementById("fees").value = extraFees;
 
-  // Extract Proteksi Gadget / Insurance
   let proteksi = 0;
   for (const m of raw.matchAll(/(?:proteksi gadget|proteksi kerusakan|asuransi pengiriman)[^\d\r\n]{0,25}(?:rp\s*)?([\d.,]+)/gi)) {
     proteksi += parseIdrNumber(m[1]);
   }
   document.getElementById("prechecked").value = proteksi;
 
-  // Detect BNPL / Cicilan
   const cicilan = raw.match(/(\d+)\s*[x×]\s*(?:rp\s*)?([\d.,]+)/i);
   if (cicilan || /spaylater|paylater|cicilan/i.test(raw)) {
     document.getElementById("useBnpl").checked = true;
@@ -366,7 +868,6 @@ function parseRawText() {
     }
   }
 
-  // Detect Dark Patterns
   document.getElementById("dpUrgency").checked = /flash sale|stok tinggal|habis dalam|only \d+ left|pesan sebelum/i.test(raw);
   document.getElementById("dpVoucher").checked = /dengan voucher|voucher toko|potongan rp/i.test(raw);
   document.getElementById("dpWarranty").checked = /garansi toko|promo 3 bulan|1 tahun|star\+/i.test(raw) && !/garansi resmi/i.test(raw);
@@ -457,7 +958,7 @@ function compute() {
     const fee = Math.max(0, Number(document.getElementById("bnplFee").value) || 0);
     bnplRes = calcEffectiveApr(trueTco || price, n, amt, fee);
     if (bnplRes.apr >= 15) {
-      findings.push({ sev: bnplRes.apr >= 36 ? 5 : 4, msg: lang === "id" ? `[5/5] Ilusi Cicilan 0%: Bunga efektif sebenarnya ${bnplRes.apr.toFixed(1)}% APR (selisih ${fmtRp(bnplRes.cost)}) — Payment Decoupling` : `[5/5] 0% Interest Illusion: True effective APR is ${bnplRes.apr.toFixed(1)}% (${fmtRp(bnplRes.cost)} extra) — Payment Decoupling` });
+      findings.push({ sev: bnplRes.apr >= 36 ? 5 : 4, msg: lang === "id" ? `[5/5] Ilusi Cicilan 0%: Bunga efektif sebenarnya ${bnplRes.apr.toFixed(1)}% APR (selisih ${fmtRp(bnplRes.cost)}) (Payment Decoupling)` : `[5/5] 0% Interest Illusion: True effective APR is ${bnplRes.apr.toFixed(1)}% (${fmtRp(bnplRes.cost)} extra) (Payment Decoupling)` });
     }
   }
 
@@ -467,7 +968,7 @@ function compute() {
     const rm = 0.05 / 12;
     subY5Opp = trueTco * ((Math.pow(1 + rm, 60) - 1) / rm);
     if (document.getElementById("dpRoach").checked) {
-      findings.push({ sev: 5, msg: lang === "id" ? `[5/5] Roach Motel: Daftar mudah, batal sulit — Friction & Status Quo Bias` : `[5/5] Roach Motel: Easy signup, hard to cancel — Friction Bias` });
+      findings.push({ sev: 5, msg: lang === "id" ? `[5/5] Roach Motel: Daftar mudah, batal sulit (Friction & Status Quo Bias)` : `[5/5] Roach Motel: Easy signup, hard to cancel (Friction Bias)` });
     }
   }
 
@@ -544,6 +1045,7 @@ function compute() {
   document.getElementById("actionList").innerHTML = actions.map(x => `<li>${x}</li>`).join("");
 }
 
+renderGlossary();
 compute();
 </script>
 </body>
