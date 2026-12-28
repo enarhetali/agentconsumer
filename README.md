@@ -44,3 +44,9 @@ Run an audit:
 ```powershell
 agentconsumer audit --name "Noise-Canceling Headphones" --price 299 --shipping 15 --prechecked-addons 29 --urgency high --need 4 --alternative-price 199
 ```
+
+## Browser Extension (Chrome / Edge)
+1. Open `chrome://extensions` (or `edge://extensions`).
+2. Enable **Developer mode** (top right).
+3. Click **Load unpacked** and select the `extension/` folder.
+4. Visit any marketplace or SaaS checkout page (Shopee, Tokopedia, Lazada, Blibli, TikTok Shop, Amazon, eBay, etc.) and click the **AgentConsumer** toolbar icon.
