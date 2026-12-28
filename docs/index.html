@@ -580,6 +580,10 @@
           <div class="card verdict-card">
             <div id="verdictPill" class="verdict-pill">TUNDA</div>
             <div class="score-line" id="scoreLine">Skor Rasionalitas: 54/100 · Risiko Manipulasi: TINGGI</div>
+            <details style="margin-top:0.75rem;text-align:left;font-size:0.83rem;color:var(--text-muted);">
+              <summary id="sumFormula" style="font-weight:600;color:var(--accent);">ℹ️ Bagaimana keputusan ini dihitung?</summary>
+              <div id="formulaBody" style="margin-top:0.5rem;padding:0.75rem;background:var(--bg-elevated);border-radius:8px;border:1px solid var(--border-subtle);line-height:1.55;"></div>
+            </details>
           </div>
 
           <div class="card">
@@ -606,8 +610,13 @@
       </div>
     </section>
 
-    <!-- TAB 2: DARK PATTERN GUIDE -->
+        <!-- TAB 2: DARK PATTERN GUIDE -->
     <section id="panel-guide" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-guide">
+      <div class="card">
+        <h2 id="methodTitle">Cara AgentConsumer Menghitung Keputusan Akhir</h2>
+        <div id="methodBody" style="font-size:0.9rem;color:var(--text-muted);"></div>
+      </div>
+
       <div class="card">
         <h2 id="guideTitle">Referensi Ilmiah &amp; Taksonomi Dark Pattern</h2>
         <p id="guideDesc" style="margin:0 0 1rem;color:var(--text-muted);font-size:0.92rem;">
@@ -667,6 +676,8 @@ const I18N = {
     p3Desc: "Ikuti simulasi 3 skenario belanja online (Control vs. Generic Warning vs. AgentConsumer) dan unduh data CSV siap analisis untuk SPSS, JASP, atau R.",
     p3Btn: "Buka Experiment Lab",
     glossaryTitle: "Kenali 6 Jebakan Psikologis Paling Sering Muncul",
+    sumFormula: "ℹ️ Bagaimana keputusan ini dihitung?",
+    methodTitle: "Cara AgentConsumer Menghitung Keputusan Akhir",
     guideTitle: "Referensi Ilmiah & Taksonomi Dark Pattern",
     guideDesc: "Daftar di bawah ini merangkum pola manipulasi antarmuka yang paling sering muncul di e-commerce, cicilan digital (BNPL), dan aplikasi berlangganan berdasarkan literatur HCI dan psikologi konsumen (Gray et al., 2018; Mathur et al., 2019; Luguri & Strahilevitz, 2021; Buçinca et al., 2021).",
     hPaste: "⚡ Tempel Teks dari Shopee / Tokopedia (Isi Otomatis, Gratis)",
@@ -724,6 +735,8 @@ const I18N = {
     p3Desc: "Run a 3-scenario online shopping simulation (Control vs. Generic Warning vs. AgentConsumer) and export SPSS/JASP/R-ready CSV data.",
     p3Btn: "Open Experiment Lab",
     glossaryTitle: "6 Common Psychological Traps to Watch For",
+    sumFormula: "ℹ️ How is this decision calculated?",
+    methodTitle: "How AgentConsumer Calculates the Final Decision",
     guideTitle: "Scientific Reference & Dark Pattern Taxonomy",
     guideDesc: "This reference summarizes manipulative UI patterns across e-commerce, BNPL, and subscriptions grounded in HCI and consumer psychology literature (Gray et al., 2018; Mathur et al., 2019; Luguri & Strahilevitz, 2021; Buçinca et al., 2021).",
     hPaste: "⚡ Paste Product / Checkout Text (Free Auto-Fill)",
@@ -799,6 +812,27 @@ function renderGlossary() {
   `).join("");
   document.getElementById("glossaryGrid").innerHTML = cards;
   document.getElementById("guideGrid").innerHTML = cards;
+
+  const formulaHtml = lang === "id"
+    ? `<strong>1. Skor Rasionalitas (0–100):</strong> Mulai dari <strong>100</strong>, lalu dikurangi penalti: kebutuhan rendah (<code>-10</code> s/d <code>-25</code>), porsi budget &gt;30% (maks <code>-25</code>), biaya tersembunyi &gt;10% (maks <code>-15</code>), premi dibanding alternatif &gt;15% (maks <code>-15</code>), total tingkat keparahan dark pattern (<code>severity × 3</code>, maks <code>-30</code>), dan cicilan mahal ≥15% APR (<code>-15</code>).<br/>
+       <strong>2. Aturan Keputusan:</strong> <strong>LEWATI</strong> jika skor &lt;45 atau APR ≥36% pada kebutuhan &lt;7. <strong>TUNDA</strong> jika skor 45–71, butuh cooling-off 24–72 jam, atau risiko manipulasi TINGGI/KRITIS. <strong>BELI</strong> jika skor ≥72, tanpa cooling-off, dan risiko RENDAH/SEDANG.`
+    : `<strong>1. Rationality Score (0–100):</strong> Starts at <strong>100</strong>, minus penalties for low need (<code>-10</code> to <code>-25</code>), budget impact &gt;30% (up to <code>-25</code>), hidden fee markup &gt;10% (up to <code>-15</code>), alternative premium &gt;15% (up to <code>-15</code>), dark pattern severity (<code>sum × 3</code>, cap <code>-30</code>), and expensive BNPL ≥15% APR (<code>-15</code>).<br/>
+       <strong>2. Verdict Rules:</strong> <strong>SKIP</strong> if score &lt;45 or APR ≥36% with need &lt;7. <strong>WAIT</strong> if score is 45–71, cooling-off applies (24–72h), or manipulation risk is HIGH/CRITICAL. <strong>BUY</strong> if score ≥72, no cooling-off, and risk is LOW/MEDIUM.`;
+
+  document.getElementById("formulaBody").innerHTML = formulaHtml;
+  document.getElementById("methodBody").innerHTML = lang === "id"
+    ? `<ol style="margin:0;padding-left:1.25rem;line-height:1.65;">
+         <li><strong>Total Biaya Sebenarnya (True TCO):</strong> <code>Harga Tercantum + Ongkir &amp; Biaya Layanan</code> (add-on tercentang otomatis dipisahkan agar terlihat penghematan jika dimatikan).</li>
+         <li><strong>Bunga Efektif Cicilan (APR):</strong> Dihitung secara deterministik menggunakan metode <em>bisection IRR</em> dari nilai bersih yang diterima (<code>Pokok - Biaya Admin Awal</code>) terhadap cicilan bulanan, lalu disetahunkan.</li>
+         <li><strong>Kalibrasi Personal:</strong> Mengubah True TCO menjadi <em>Setara Jam Kerja</em> (<code>True TCO ÷ Gaji/Jam</code>) dan <em>% Budget Bulanan</em>.</li>
+         <li><strong>Skor &amp; Keputusan Akhir:</strong> ${formulaHtml}</li>
+       </ol>`
+    : `<ol style="margin:0;padding-left:1.25rem;line-height:1.65;">
+         <li><strong>True TCO:</strong> <code>Listed Price + Shipping &amp; Service Fees</code> (pre-checked add-ons are separated to show immediate savings when unchecked).</li>
+         <li><strong>Effective BNPL APR:</strong> Solved deterministically via <em>bisection IRR</em> on net financed principal (<code>Principal - Upfront Admin Fee</code>) against monthly installments, then annualized.</li>
+         <li><strong>Personal Calibration:</strong> Converts True TCO into <em>Work-Hours Equivalent</em> (<code>True TCO ÷ Hourly Wage</code>) and <em>% of Monthly Discretionary Budget</em>.</li>
+         <li><strong>Score &amp; Final Verdict:</strong> ${formulaHtml}</li>
+       </ol>`;
 }
 
 function toggleLang() {
@@ -812,7 +846,7 @@ function toggleLang() {
   for (const k of [
     "subtitle","btnExpLink","introTitle","introDesc","pathsTitle",
     "p1Title","p1Desc","p1Btn","p2Title","p2Desc","p2Btn","p3Title","p3Desc","p3Btn",
-    "glossaryTitle","guideTitle","guideDesc",
+    "glossaryTitle","sumFormula","methodTitle","guideTitle","guideDesc",
     "hPaste","lPaste","btnParse","hItem","lName","lPrice","lFees","lPrechecked","lAlt",
     "lNeed","lUses","hDp","lUrg","lVoucher","lWarranty","lBnplToggle","lTenor",
     "lInstallment","lAdminFee","lSubToggle","lRoach","hProf","lWage","lBudget","lCool",
