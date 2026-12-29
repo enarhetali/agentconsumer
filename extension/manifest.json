@@ -2,21 +2,45 @@
   "manifest_version": 3,
   "name": "AgentConsumer: Rational Shopping & Dark Pattern Auditor",
   "version": "0.1.0",
-  "description": "Detects marketplace dark patterns, pre-checked add-ons, and hidden BNPL APRs at checkout.",
+  "description": "Detects marketplace dark patterns, pre-checked add-ons, and hidden BNPL costs in IDR at checkout.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "permissions": ["activeTab", "storage"],
   "host_permissions": [
-    "https://*/*",
-    "http://*/*"
+    "https://*.shopee.co.id/*",
+    "https://*.tokopedia.com/*",
+    "https://*.blibli.com/*",
+    "https://*.lazada.co.id/*",
+    "https://*.bukalapak.com/*",
+    "https://*.zalora.co.id/*",
+    "https://*.tiktok.com/*",
+    "https://*.amazon.com/*",
+    "https://*.amazon.sg/*"
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Audit halaman ini dengan AgentConsumer"
+    "default_title": "Audit halaman ini dengan AgentConsumer",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
   "content_scripts": [
     {
       "matches": [
-        "https://*/*",
-        "http://*/*"
+        "https://*.shopee.co.id/*",
+        "https://*.tokopedia.com/*",
+        "https://*.blibli.com/*",
+        "https://*.lazada.co.id/*",
+        "https://*.bukalapak.com/*",
+        "https://*.zalora.co.id/*",
+        "https://*.tiktok.com/*",
+        "https://*.amazon.com/*",
+        "https://*.amazon.sg/*"
       ],
       "js": ["content.js"],
       "run_at": "document_idle"

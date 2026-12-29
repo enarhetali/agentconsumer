@@ -11,4 +11,5 @@ Thumbs.db
 *.html
 !tests/*.html
 !docs/*.html
+*.zip
 profile.json
