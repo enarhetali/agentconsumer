@@ -1,4 +1,19 @@
 (() => {
+  const ALLOWED_MARKETPLACE_HOSTS = [
+    "shopee.co.id",
+    "tokopedia.com",
+    "blibli.com",
+    "lazada.co.id",
+    "bukalapak.com",
+    "zalora.co.id",
+    "tiktok.com",
+    "amazon.com",
+    "amazon.sg"
+  ];
+  const host = location.hostname.toLowerCase();
+  const isMarketplace = ALLOWED_MARKETPLACE_HOSTS.some((d) => host === d || host.endsWith("." + d));
+  if (!isMarketplace) return;
+
   const BADGE_ID = "agentconsumer-live-badge";
   let dismissedUrl = "";
 
